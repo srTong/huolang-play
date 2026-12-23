@@ -43,6 +43,18 @@
     .camera { position: absolute; inset: 0; transform-origin: 0 0; transform: translate3d(0, 0, 0); will-change: transform; backface-visibility: hidden; transition: transform 2s ease-in-out; }
     .camera::after { content: ""; position: absolute; pointer-events: none; }
     .camera::after { z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684; background: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版.png') center / 100% 100% no-repeat; }
+    @media (max-width: 600px) and (orientation: portrait) {
+      html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+      .scene {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        height: var(--game-viewport-height, 100dvh);
+        aspect-ratio: auto;
+      }
+      /* Keep the street's horizontal coordinates aligned with the original scene. */
+      .camera::after { width: 791.078%; aspect-ratio: auto; }
+    }
     .scene.started.pan-right .camera { transform: translate3d(-104.64%, 0, 0); transition: transform 5s cubic-bezier(.45, 0, .2, 1); }
     .scene.started.pan-right.collection-view .camera { transform: translate3d(-160%, 0, 0); transition: transform 2s cubic-bezier(.35, 0, .35, 1); }
     .scene.collecting .camera > .start { display: none; }
@@ -600,6 +612,13 @@
     const start = document.querySelector('.start');
     const scroll = document.querySelector('.scroll');
     const scene = document.querySelector('.scene');
+    function syncViewportHeight() {
+      const height = window.visualViewport?.height || window.innerHeight;
+      if (height > 0) scene.style.setProperty('--game-viewport-height', `${height}px`);
+    }
+    syncViewportHeight();
+    window.addEventListener('resize', syncViewportHeight);
+    window.visualViewport?.addEventListener('resize', syncViewportHeight);
     const camera = document.querySelector('.camera');
     const house = document.querySelector('.house-hitbox:not(.tea-hitbox)');
     const marker = document.querySelector('.house-marker:not(.tea-marker)');
@@ -812,7 +831,7 @@
     let teaPass = saved?.teaPass || false;
     const level = () => Math.min(stamps,3);
     function roomOpen(key) {
-      return key === 'bamboo' ? stamps >= 3 && teaPass : stamps >= ({courtyard:1, embroidery:2, tea:3}[key] || 0);
+      return key === 'bamboo' ? stamps >= 3 && delivered.has('黄酒') && chapters[3].loose.filter(name => placements[name][1] === 'tea').every(name => returned.has(name)) : stamps >= ({courtyard:1, embroidery:2, tea:3}[key] || 0);
     }
     function refreshTasks() { refreshCampaign(); saveProgress(); }
     function showLedger(message) {
@@ -1221,7 +1240,7 @@
       if (suppressClick) { event.preventDefault(); event.stopPropagation(); suppressClick = false; }
     }, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) stopInertia(); });
-    window.addEventListener('resize', () => {
+    function resizeScene() {
       stopInertia();
       if (scene.classList.contains('in-tea-shop')) {
         const tea = document.querySelector('.tea-shop');
@@ -1244,7 +1263,13 @@
       positionHouse();
       camera.style.transition = 'none';
       camera.style.transform = `translate3d(${panRatio * scene.clientWidth}px, 0, 0)`;
-    });
+    }
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(resizeScene).observe(scene);
+    } else {
+      window.addEventListener('resize', resizeScene);
+      window.visualViewport?.addEventListener('resize', resizeScene);
+    }
     document.querySelector('.collect-start').addEventListener('click', event => {
       event.currentTarget.disabled = true;
       scene.classList.add('collecting');

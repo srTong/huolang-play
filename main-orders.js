@@ -152,7 +152,7 @@ function renderBill() {
       },!canCraft(product, parts));
     }
   }
-  if (viewed===3 && !teaPass) orderBody.append(node('p','向茶铺小二领取答谢单，他会指路去竹作工坊。'));
+  if (viewed === 3 && !roomOpen('bamboo')) orderBody.append(node('p','交付黄酒并归还茶铺的四件散货后，将开放竹作工坊。'));
   if (made.has(chapter.product)) {
     orderBody.append(node('p',delivered.has(chapter.product)?'已交付陆阿翁':'制作完成，可交给陆阿翁。'));
   }
@@ -164,6 +164,7 @@ function requirement(index) {
 }
 function settle(kind='all') {
   if (currentRoom!=='street' || !scene.classList.contains('exploring')) return;
+  const bambooWasOpen = roomOpen('bamboo');
   const c=chapters[level()];
   const batch=kind==='product'?[]:pendingLoose();
   const give=kind!=='loose' && made.has(c.product) && !delivered.has(c.product);
@@ -175,6 +176,7 @@ function settle(kind='all') {
   batch.forEach(n=>returned.add(n));
   let receipt='陆阿翁收下'+[...batch,...(give?[c.product]:[])].join('、')+'。';
   if(batch.length) receipt+='散货共得 '+batch.length*3+' 文。';
+  if (!bambooWasOpen && roomOpen('bamboo')) receipt += '茶铺任务已完成，竹作工坊现已开放。';
   const total=level()===3?returned.size:c.loose.filter(n=>returned.has(n)).length;
   if(stamps<4 && delivered.has(c.product) && total>=c.quota) {
     stamps++;
@@ -310,7 +312,7 @@ frameGood.onclick=()=>{frameGood.hidden=true;refreshTasks()};
 document.querySelector('.tea-waiter').addEventListener('click',()=>{
   if(level()!==3) return;
   teaPass=true;
-  document.querySelector('.dialogue-text').textContent='这张答谢单请收好。循街到竹作工坊，那里还有散落的竹木玩具。酒曲在茶铺右侧门外的长凳上。';
+  document.querySelector('.dialogue-text').textContent=roomOpen('bamboo') ? '循街到竹作工坊，那里还有散落的竹木玩具。' : '交付黄酒、归还茶铺四件散货后，便可前往竹作工坊。酒曲在茶铺右侧门外的长凳上。';
   refreshTasks();
 });
 function restoreProgress(data) {
