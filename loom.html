@@ -3,8 +3,17 @@
 <title>古法织布</title>
 <style>
 @font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.ttf)}
-*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#efe1c2 url(assets/antique-paper-texture.svg);color:#48311f;font:16px brush,STSong,serif}
-main{width:min(100%,460px);text-align:center;padding:10px}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fbf6eb;color:#48311f;font:16px brush,STSong,serif}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:url(assets/peony.svg) center top / clamp(240px,72vw,340px) auto repeat;
+  opacity:.21;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at center,#fbf6eb 8%,#fbf6ebbf 48%,transparent 85%);
+}
+main{position:relative;z-index:1;width:min(100%,460px);text-align:center;padding:10px}
 h1{font:36px brush,serif;margin:5px}
 small{color:#92412e;letter-spacing:.18em}
 canvas{width:min(100%,54dvh);display:block;margin:auto;touch-action:none;cursor:grab}

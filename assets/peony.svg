@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="320" viewBox="0 0 320 320">
+  <defs>
+    <!-- 折枝式花冠，左右对称的如意瓣与翻卷花叶 -->
+    <g id="wing" stroke-linejoin="round">
+      <path d="M0 42C-23 51-57 41-55 23Q-69 16-60 3Q-68-14-49-15C-48-30-32-29-23-12L0 18Z"/>
+      <path d="M0 38C-15 38-47 34-49 14Q-55 4-46 1Q-47-10-36-8Q-21-7-12 12Z"/>
+      <path d="M0 39C-18 37-40 25-37 11Q-30 15-25 11Q-13 10 0 29Z"/>
+      <path d="M0 40Q-36 60-64 32Q-58 47-40 49Q-51 54-60 51Q-36 68 0 45Z" fill="#b7a274"/>
+    </g>
+    <g id="flower" fill="#fcf7ec" stroke="#9e7542" stroke-width="1.6">
+      <path d="M-40 0Q-61-30-38-34Q-41-48-24-45Q-14-60 0-48Q14-60 24-45Q41-48 38-34Q61-30 40 0Z"/>
+      <path d="M-30-4Q-40-27-25-27Q-23-41-11-35Q0-46 11-35Q23-41 25-27Q40-27 30-4Z"/>
+      <path d="M-22 7Q-31-18-15-19Q-11-30 0-23Q11-30 15-19Q31-18 22 7Z"/>
+      <use xlink:href="#wing"/><use xlink:href="#wing" transform="scale(-1 1)"/>
+      <path d="M0 40C-4 25-29 22-22 4Q-16-5-10 2Q0-11 10 2Q16-5 22 4C29 22 4 25 0 40Z"/>
+      <path d="M0 29Q-5 17-14 12Q-5 15 0 7Q5 15 14 12Q5 17 0 29Z" fill="#b7a274"/>
+    </g>
+    <g id="scroll" stroke="#a28755" stroke-width="1.6" fill="none">
+      <path d="M0 0C70-115 172-57 134 5C114 38 68 21 80-7C87-23 109-17 105-4Q103 3 97-1" stroke-width="3"/>
+      <path d="M17-22C21-55 1-74-20-64Q-7-65-5-55Q-18-61-29-49Q-9-54-4-38Q-14-44-22-38Q1-37 7-10Z" fill="#c5b181"/>
+      <path d="M15-19Q11-47-9-58M43-40Q70-79 110-68Q91-66 87-57Q104-60 115-49Q94-55 86-45Q68-53 43-40Z"/>
+      <path d="M81 16Q62 14 52-5Q56 8 48 12Q41-9 19-4Q36 0 35 17Q33 33 58 35Q45 29 49 23Q65 32 81 16Z" fill="#c5b181"/>
+    </g>
+    <g id="unit">
+      <use xlink:href="#scroll" transform="rotate(45) scale(1.4142 1)"/>
+      <use xlink:href="#scroll" transform="rotate(225) scale(1.4142 1)"/>
+      <use xlink:href="#flower" transform="rotate(-25) scale(.86)"/>
+    </g>
+    <g id="row">
+      <use xlink:href="#unit"/>
+      <use xlink:href="#unit" x="320"/>
+    </g>
+  </defs>
+  <use xlink:href="#row"/>
+  <use xlink:href="#row" y="320"/>
+  <use xlink:href="#unit" transform="translate(-160 -160) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(-160 160) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(-160 480) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(160 -160) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(160 160) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(160 480) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(480 -160) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(480 160) scale(-1 1)"/>
+  <use xlink:href="#unit" transform="translate(480 480) scale(-1 1)"/>
+</svg>

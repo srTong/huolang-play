@@ -4,7 +4,9 @@
 <style>
 @font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.ttf)}
 *{box-sizing:border-box}
-body{margin:0;background:#eee0bc url(assets/antique-paper-texture.svg);color:#463821;font:16px brush,STSong,serif;display:grid;place-items:center;min-height:100dvh}
+body{margin:0;background:radial-gradient(ellipse at center,#fffefa 35%,transparent 76%),linear-gradient(155deg,#eef2e6,#fffefa 38%,#fcfbf5 72%,#edf1e3);color:#463821;font:16px brush,STSong,serif;display:grid;place-items:center;min-height:100dvh}
+.bamboo-ink{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.24}
+main{position:relative}
 main{text-align:center;width:min(100%,480px,70dvh);padding:16px 12px}
 h1{font:clamp(30px,6vh,44px) brush,serif;margin:8px 0}
 small{letter-spacing:.25em;color:#974931}
@@ -21,6 +23,32 @@ canvas{max-width:min(100%,62dvh);margin:auto}
 #tones button:before{content:"";display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #52311455}
 #tones button[aria-pressed=true]{border-color:#885734;background:#fff4ce80}
 </style>
+<svg class="bamboo-ink" aria-hidden="true" viewBox="0 0 400 760" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ink" x2="1" y2=".6">
+      <stop stop-color="#567153"/><stop offset="1" stop-color="#b9c692"/>
+    </linearGradient>
+    <g id="sprig" fill="url(#ink)">
+      <path d="M0 0Q25-17 66-12Q32-6 0 0M6-2Q27 2 47 34Q20 17 6-2M0 0Q7 24 2 57Q-6 29 0 0M-2 1Q-25 12-39 44Q-16 29-2 1"/>
+      <path opacity=".55" d="M0 0Q-17-10-48-5Q-18 4 0 0M4 0Q35-42 42-45Q32-16 4 0"/>
+    </g>
+    <g id="branch">
+      <g fill="none" stroke="#788268" stroke-linecap="round">
+        <path stroke-width="3" d="M422 0Q361 35 320 48T218 81"/>
+        <path stroke-width="1.4" d="M320 48Q285 76 276 110M359 31Q367 64 346 94M275 63Q249 45 193 42M238 75L165 107"/>
+      </g>
+      <use href="#sprig" transform="translate(347 93) rotate(21)"/>
+      <use href="#sprig" transform="translate(276 109) rotate(42) scale(.75)"/>
+      <use href="#sprig" transform="translate(193 42) rotate(11) scale(.68)"/>
+      <use href="#sprig" transform="translate(165 107) rotate(-8) scale(.53)"/>
+      <use href="#sprig" transform="translate(320 48) rotate(-23) scale(.65)"/>
+    </g>
+  </defs>
+  <use href="#branch"/>
+  <use href="#branch" transform="translate(400 765) rotate(180)" opacity=".72"/>
+  <use href="#branch" transform="translate(294 384) rotate(27) scale(.8)" opacity=".48"/>
+  <use href="#sprig" transform="translate(15 188) rotate(-24) scale(.8)" opacity=".62"/>
+</svg>
 <main>
 <small>竹 作 小 课</small><h1>巧制竹扇</h1>
 <canvas width="900" height="720" aria-label="从左向右拖动横向竹篾，也可点下方按钮穿入"></canvas>

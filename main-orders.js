@@ -135,12 +135,18 @@ function renderBill() {
     orderBody.append(node('h4',product+(made.has(product)?' · 制作完成':'')));
     const strip = document.createElement('div');
     strip.className = 'bill-materials';
+    strip.style.setProperty('--material-columns', Math.min(parts.length, 3));
     for (const name of parts) {
       const figure = billItem(illustration(name),name);
       strip.append(figure);
       if (!placements[name]) continue;
       const [,key,,,hint] = placements[name];
-      figure.append(node('small',has(name)?'已得':rooms[key].name+' · '+hint));
+      const location = has(name) ? '已得' : rooms[key].name+' · '+hint;
+      const description = node('small', location.slice(0, -2));
+      const ending = node('span', location.slice(-2));
+      ending.className = 'hint-ending';
+      description.append(ending);
+      figure.append(description);
     }
     orderBody.append(strip);
     if (!made.has(product)) {
