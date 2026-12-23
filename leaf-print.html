@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一叶留青 · 茶铺</title>
+<style>
+@font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#efe1c3 url(assets/antique-paper-texture.svg);color:#493a26;font:18px brush,STSong,serif;min-height:100dvh;display:grid;place-items:center;text-align:center}
+main{width:min(100vw,470px);padding:10px}h1{font:36px brush,serif;margin:4px}small{color:#8f432e;letter-spacing:.24em}
+canvas{display:block;width:min(100%,53dvh);margin:10px auto;touch-action:none;box-shadow:0 4px 12px #55381938;cursor:crosshair}
+input,output,option{font:inherit}
+button,select{font:inherit;color:inherit;background:#fff8e665;border:1px solid #ad9060;border-radius:5px;padding:8px;margin:2px;cursor:pointer}
+#next,button[aria-pressed=true]{background:#35594a;color:#fff2cd;border:3px double #d2af72;padding:6px 12px}
+#next{font:19px brush,serif;padding:9px 20px}button:disabled{opacity:.5}p{margin:8px 0;min-height:22px;font-size:17px}
+#back{border:none;background:transparent}input{width:48%;vertical-align:middle;accent-color:#47664a}
+</style>
+<main><small>茶铺吃瓜 · 草木拓印</small><h1>一叶留青</h1>
+<div id="layout"><select aria-label="构图" id="preset"><option>一叶知春</option><option selected>一芽两叶</option><option>双叶相映</option><option>团花留青</option><option>自由拓印</option></select>
+<select aria-label="叶形" id="kind"><option>嫩叶</option><option>长叶</option><option>茶芽</option></select><button id="add">添叶</button><button id="remove">移除</button></div>
+<canvas width="800" height="800" aria-label="拖叶摆放，拖圆钮旋转，覆纸后用布拓包轻拍或按揉"></canvas>
+<div id="rotate">转叶 <input type="range" min="-180" max="180" aria-label="旋转选中的茶叶"><output></output></div>
+<div id="stamps" hidden><button>留青</button><button>茶趣</button><button>春山</button></div>
+<p role="status"></p>
+<button id="next">覆纸</button><button id="back" hidden>回货单</button></main>
+<script>
+const $=id=>document.getElementById(id)
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+c.scale(2,2)
+const hint=document.querySelector('p'), slider=document.querySelector('input')
+const embedded=parent!==window
+$('back').hidden=!embedded
+$('back').onclick=()=>parent.postMessage('weave-close','*')
+const paper=document.createElement('canvas')
+paper.width=paper.height=800
+const pc=paper.getContext('2d')
+pc.fillStyle='#fff6dc';pc.fillRect(0,0,800,800)
+for(let i=0;i<58000;i++){
+  pc.fillStyle='rgba(124,88,39,'+Math.random()*.09+')'
+  pc.fillRect(Math.random()*800,Math.random()*800,1+Math.random()*5,1)
+}
+const sizes=[[74,32],[94,26],[61,14]]
+const presets=[[[200,200,28,1]],[[147,211,-42,0],[254,213,45,0],[200,161,0,2]],[[179,193,-30,1],[222,203,32,1]],Array.from({length:7},(_,i)=>{
+  const a=i*2*Math.PI/7
+  return [200+88*Math.sin(a),200-88*Math.cos(a),i*360/7,0]
+}),[[200,200,0,0]]]
+let leaves,selected,phase,drag,stamp,seal,dabber,audio,peel=0
+function leaf(ctx,l,print=false){
+  const [h,w]=sizes[l.kind]
+  ctx.save();ctx.translate(l.x,l.y);ctx.rotate(l.a)
+  const width=t=>w*Math.sin(Math.PI*t)**.82*(.77+.48*t)
+  const mid=t=>5*Math.sin(t*Math.PI)
+  const outline=new Path2D()
+  for(const side of [1,-1]){
+    for(let j=0;j<=64;j++){
+      const t=side===1?j/64:1-j/64
+      outline.lineTo(mid(t)+side*width(t)*(j%2?.963:1),h*(2*t-1))
+    }
+  }
+  outline.closePath()
+  ctx.strokeStyle=print?'#324420':'#51612b';ctx.lineWidth=2.4
+  ctx.beginPath();ctx.moveTo(0,h-4);ctx.lineTo(-2,h+13);ctx.stroke()
+  const gradient=ctx.createLinearGradient(-w,0,w,0)
+  const colors=print?['#779043','#a6b965','#6f873e','#a7b870']:['#42663c','#8ea548','#527432','#315739']
+  colors.forEach((v,i)=>gradient.addColorStop(i/3,v))
+  ctx.fillStyle=gradient;ctx.fill(outline);ctx.clip(outline)
+  ctx.strokeStyle=print?'#344d23':'#dece7e';ctx.lineWidth=1.7
+  ctx.beginPath();ctx.moveTo(0,-h);ctx.quadraticCurveTo(10,0,0,h);ctx.stroke()
+  for(let i=1;i<11;i++)for(const side of [-1,1]){
+    const t=i/11,y=h*(2*t-1),x=mid(t),end=mid(t-.065)+side*width(t-.065)
+    ctx.lineWidth=print?1.35:.8
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+end)/2,y-h*.045,end,y-h*.18);ctx.stroke()
+    for(let k=1;k<4;k++){
+      const m=x+(end-x)*k/5
+      ctx.lineWidth=.52;ctx.beginPath();ctx.moveTo(m,y-h*.025*k);ctx.lineTo(m+side*7,y-h*.19);ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
+function knob(){
+  const r=sizes[selected.kind][0]+17
+  return [selected.x+Math.sin(selected.a)*r,selected.y-Math.cos(selected.a)*r]
+}
+function place(l,x,y){
+  const [h,w]=sizes[l.kind]
+  const dx=Math.max(Math.abs(Math.sin(l.a))*(h+15),w+7)+10
+  const dy=Math.max(Math.abs(Math.cos(l.a))*(h+15),w+7)+10
+  l.x=Math.max(dx,Math.min(400-dx,x))
+  l.y=Math.max(dy,Math.min(400-dy,y))
+}
+function drawPad(x,y,pressure){
+  c.save()
+  c.translate(x,y)
+  c.fillStyle='#55422b25'
+  c.beginPath();c.ellipse(3,5,23,6,0,0,Math.PI*2);c.fill()
+  c.rotate(.19)
+  c.scale(1+.12*pressure,1-.18*pressure)
+  const pouch=new Path2D('M-9 -34 Q-13 -28 -23 -23 C-37 -10 -26 4 -12 5 Q2 9 18 4 C35 0 31 -17 20 -24 Q9 -29 8 -34 Z')
+  const cloth=c.createRadialGradient(-11,-20,2,1,-16,35)
+  ;['#c6ceae','#91a590','#617f70','#38594d'].forEach((v,i)=>cloth.addColorStop(i/3,v))
+  c.fillStyle=cloth;c.fill(pouch)
+  c.save();c.clip(pouch)
+  for(let n=-48;n<50;n+=2){
+    c.strokeStyle='#f6f0d133';c.lineWidth=.55
+    c.beginPath();c.moveTo(n,-36);c.quadraticCurveTo(n+6,-19,n+2,8);c.stroke()
+    c.strokeStyle='#314e4329'
+    c.beginPath();c.moveTo(-32,n);c.quadraticCurveTo(0,n+5,32,n-2);c.stroke()
+  }
+  for(let n=-3;n<=3;n++){
+    c.strokeStyle='#36574988';c.lineWidth=1.2;c.beginPath();c.moveTo(n*1.8,-32)
+    c.quadraticCurveTo(n*6,-25,n*8,-13+Math.abs(n));c.stroke()
+  }
+  c.restore()
+  c.fillStyle='#809888';c.fill(new Path2D('M-8 -33 L-16 -48 Q-9 -54 -4 -47 Q0 -58 5 -51 L15 -48 L8 -33 Z'))
+  c.strokeStyle='#ddb87e';c.lineWidth=2.5
+  for(let n=0;n<3;n++){c.beginPath();c.moveTo(-10,-36+n*2);c.lineTo(9,-37+n*2);c.stroke()}
+  c.beginPath();c.moveTo(8,-34);c.bezierCurveTo(24,-46,25,-29,10,-33);c.quadraticCurveTo(21,-29,23,-21);c.stroke()
+  c.restore()
+}
+function redraw(){
+  c.drawImage(paper,0,0,400,400)
+  if(phase==='arrange'){
+    for(const l of leaves){
+      c.save();c.shadowColor='#35341355';c.shadowBlur=7;c.shadowOffsetY=5;leaf(c,l);c.restore()
+    }
+    const [x,y]=knob()
+    c.strokeStyle='#9e4827';c.lineWidth=1;c.beginPath();c.moveTo(selected.x,selected.y);c.lineTo(x,y);c.stroke()
+    c.fillStyle='#964026';c.beginPath();c.arc(x,y,10,0,7);c.fill()
+    c.fillStyle='white';c.font='16px serif';c.textAlign='center';c.fillText('↻',x,y+5)
+    slider.value=Math.round(selected.a*180/Math.PI)
+    document.querySelector('output').textContent=slider.value+'°'
+    $('remove').disabled=leaves.length===1
+    $('add').disabled=leaves.length>=10
+    return
+  }
+  c.drawImage(ink,0,0,400,400)
+  if(phase==='rub'){
+    if(dabber)drawPad(dabber.x,dabber.y,Math.max(0,1-(performance.now()-dabber.time)/210))
+    else drawPad(360,339,0)
+  }
+  if(phase==='peel'||phase==='lifting'){
+    const y=400-peel*400
+    c.fillStyle='#fffbeb65';c.fillRect(0,0,400,y)
+    c.fillStyle='#e0c598';c.beginPath();c.moveTo(400,y-43);c.lineTo(357,y);c.lineTo(400,y);c.fill()
+  }
+  if(seal){
+    c.save();c.translate(seal.x,seal.y);c.rotate(-.08);c.fillStyle='#a73521';c.fillRect(-17,-28,34,56)
+    c.fillStyle='#fff0c8';c.font='23px brush,serif';c.textAlign='center'
+    c.fillText(stamp[0],0,-3);c.fillText(stamp[1],0,21);c.restore()
+  }
+}
+function reset(){
+  phase='arrange';seal=dabber=drag=null;peel=0
+  leaves=presets[$('preset').selectedIndex].map(([x,y,a,kind])=>({x,y,a:(a>180?a-360:a)*Math.PI/180,kind}))
+  selected=leaves[0]
+  $('layout').hidden=$('rotate').hidden=false;$('stamps').hidden=true
+  $('next').textContent='覆纸';$('next').disabled=false
+  hint.textContent='拖动摆叶，转动红钮或滑杆调方向'
+  redraw()
+}
+$('preset').onchange=reset
+$('add').onclick=()=>{
+  selected={x:132+Math.random()*130,y:140+Math.random()*120,a:0,kind:$('kind').selectedIndex}
+  leaves.push(selected);redraw()
+}
+$('remove').onclick=()=>{leaves.splice(leaves.indexOf(selected),1);selected=leaves.at(-1);redraw()}
+slider.oninput=()=>{selected.a=Number(slider.value)*Math.PI/180;place(selected,selected.x,selected.y);redraw()}
+const ink=document.createElement('canvas')
+ink.width=ink.height=400
+const pen=ink.getContext('2d',{willReadFrequently:true})
+let original,result,targets,wet,grain,soak,spots,animating=false
+function cover(){
+  phase='rub';$('layout').hidden=$('rotate').hidden=true
+  pen.clearRect(0,0,400,400)
+  leaves.forEach(l=>leaf(pen,l,true))
+  original=pen.getImageData(0,0,400,400).data
+  result=pen.createImageData(400,400)
+  targets=new Float32Array(160000);wet=new Float32Array(160000)
+  grain=new Float32Array(160000);soak=new Float32Array(160000);spots=[]
+  for(let i=0;i<160000;i++)if(original[4*i+3]){
+    spots.push(i);grain[i]=.65+.35*Math.random()
+  }
+  $('next').textContent='揭纸';$('next').disabled=true
+  renderInk()
+}
+function renderInk(){
+  let changing=false,total=0
+  const now=performance.now()
+  for(const i of spots){
+    const d=targets[i]-wet[i]
+    if(now>=soak[i])wet[i]+=d*.085
+    if(d>.006)changing=true
+    const v=wet[i],j=i*4
+    total+=Math.min(1,v*1.55)
+    const strength=Math.min(1,v*1.2)
+    for(let k=0;k<3;k++){
+      const base=[148,161,89][k]
+      result.data[j+k]=base+(original[j+k]-base)*strength
+    }
+    result.data[j+3]=original[j+3]*(.105+.89*v*grain[i])
+  }
+  pen.putImageData(result,0,0)
+  const percent=Math.round(100*total/spots.length)
+  $('next').disabled=percent<72
+  hint.textContent=percent<72?'用布拓包轻拍或按揉叶面，反复拓出叶脉 · '+percent+'%':'可继续加深，或揭纸落款 · '+percent+'%'
+  if(dabber&&performance.now()-dabber.time>370)dabber=null
+  redraw()
+  animating=changing||!!dabber
+  if(animating)requestAnimationFrame(()=>{if(phase==='rub')renderInk();else animating=false})
+}
+function tap(x,y,hard){
+  dabber={x,y,time:performance.now()}
+  if(hard&&window.AudioContext){
+    audio??=new AudioContext()
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+    o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(65,t+.055)
+    g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.11)
+    o.connect(g).connect(audio.destination);o.start();o.stop(t+.12)
+  }
+  for(const i of spots){
+    const r=((i%400-x)**2+(Math.floor(i/400)-y)**2)/3600
+    if(r<1){
+      if(targets[i]-wet[i]<.012)soak[i]=dabber.time+Math.sqrt(r)*260
+      targets[i]=Math.min(1,targets[i]+(hard ? .57 : .23)*(1-r)**2*grain[i])
+    }
+  }
+  if(!animating)renderInk()
+}
+function reveal(){
+  phase='lifting';dabber=null;drag=null;$('next').disabled=true
+  const start=performance.now(),from=peel
+  function tick(now){
+    peel=Math.min(1,from+(now-start)/650);redraw()
+    if(peel<1)return requestAnimationFrame(tick)
+    phase='seal';$('stamps').hidden=false
+    $('next').textContent='收入行囊';hint.textContent='选印章，再点纸面落款'
+    redraw()
+  }
+  requestAnimationFrame(tick)
+}
+for(const b of $('stamps').children)b.onclick=()=>{
+  stamp=b.textContent
+  for(const item of $('stamps').children)item.setAttribute('aria-pressed',String(item===b))
+  redraw()
+}
+reset()
+$('stamps').firstElementChild.click()
+$('next').onclick=()=>{
+  if(phase==='arrange'){drag=null;cover()}
+  else if(phase==='rub'){
+    phase='peel';dabber=null;hint.textContent='从右下角向上揭纸，或点下方按钮';$('next').textContent='揭开纸面';redraw()
+  }else if(phase==='peel')reveal()
+  else if(phase==='seal'&&seal){
+    phase='done';$('stamps').hidden=true
+    hint.textContent='茶叶拓笺已完成';$('next').textContent='再拓一张'
+    if(embedded)parent.postMessage({type:'leaf-finished',image:canvas.toDataURL('image/jpeg',.87)},'*')
+  }else if(phase==='done')reset()
+}
+function point(e){
+  const r=canvas.getBoundingClientRect()
+  return [(e.clientX-r.left)*400/r.width,(e.clientY-r.top)*400/r.height]
+}
+canvas.onpointerdown=e=>{
+  if(drag)return
+  const [x,y]=point(e)
+  canvas.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x,y}
+  if(phase==='arrange'){
+    const [a,b]=knob()
+    if(Math.hypot(x-a,y-b)<22){drag.spin=true;return}
+    const hit=[...leaves].reverse().find(l=>{
+      const dx=x-l.x,dy=y-l.y,[h,w]=sizes[l.kind]
+      return ((dx*Math.cos(l.a)+dy*Math.sin(l.a))/(w+8))**2+((dy*Math.cos(l.a)-dx*Math.sin(l.a))/(h+10))**2<1
+    })
+    if(!hit){drag=null;return}
+    selected=hit;drag.dx=x-hit.x;drag.dy=y-hit.y
+    leaves.splice(leaves.indexOf(hit),1);leaves.push(hit);redraw()
+  }else if(phase==='rub')tap(x,y,true)
+  else if(phase==='seal'){
+    seal={x:Math.max(18,Math.min(382,x)),y:Math.max(29,Math.min(371,y))}
+    $('next').disabled=false;hint.textContent='轻点可调整印章位置';redraw()
+  }
+}
+canvas.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  const [x,y]=point(e)
+  if(phase==='peel'&&drag.x>300&&drag.y>300){
+    peel=Math.max(0,(drag.y-y)/400);redraw()
+    if(peel>.35)reveal()
+  }else if(phase==='arrange'){
+    if(drag.spin)selected.a=Math.atan2(x-selected.x,selected.y-y)
+    place(selected,drag.spin?selected.x:x-drag.dx,drag.spin?selected.y:y-drag.dy)
+    redraw()
+  }else if(phase==='rub'&&Math.hypot(x-drag.x,y-drag.y)>5){
+    tap(x,y,false);drag.x=x;drag.y=y
+  }
+}
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null
+reset()
+</script></html>

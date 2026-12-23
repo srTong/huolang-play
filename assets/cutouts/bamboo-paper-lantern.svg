@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 112">
+  <title>细篾纸灯</title>
+  <defs>
+    <radialGradient id="paper"><stop stop-color="#fff4ba"/><stop offset=".64" stop-color="#efd494"/><stop offset="1" stop-color="#cd9955"/></radialGradient>
+    <pattern id="fibres" width="15" height="17" patternUnits="userSpaceOnUse"><path d="m1 3 4 1m4 7 3-1m-8 5 3-1" fill="none" stroke="#a77a43" opacity=".28" stroke-width=".7"/></pattern>
+    <path id="shell" d="M23 29Q2 44 12 71Q15 81 25 86Q42 92 59 86Q75 75 75 56Q75 39 61 29Q41 21 23 29Z"/>
+  </defs>
+  <style>#frame:target .skin,#frame:target .tassel{display:none}</style>
+  <g id="frame" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 28Q29 17 42 4Q53 14 58 28" fill="none" stroke="#79583b" stroke-width="2"/>
+    <g class="skin"><use href="#shell" fill="url(#paper)"/><use href="#shell" fill="url(#fibres)"/></g>
+    <g fill="none" stroke="#946c40"><use href="#shell" stroke-width="2.1"/><path d="M29 29Q6 55 29 85M35 29Q22 57 35 87M43 29L42 87M50 29Q62 54 50 86M56 29Q78 55 55 85M10 50Q41 58 74 50M11 65Q42 73 73 64" stroke-width="1.45"/></g>
+    <g fill="#bd9357" stroke="#745336" stroke-width="1.5"><path d="M22 26Q40 20 62 26L61 31Q42 35 23 31Z"/><path d="M24 84Q43 89 60 83L58 89Q41 94 26 89Z"/></g>
+    <g class="tassel" stroke="#963f2d"><path d="M42 91v7" fill="none"/><path d="m41 97-3 11 5-2 3 2-2-11Z" fill="#b55940"/></g>
+  </g>
+</svg>

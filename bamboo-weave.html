@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>巧制竹扇 · 竹作小课</title>
+<style>
+@font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#eee0bc url(assets/antique-paper-texture.svg);color:#463821;font:16px brush,STSong,serif;display:grid;place-items:center;min-height:100dvh}
+main{text-align:center;width:min(100%,480px,70dvh);padding:16px 12px}
+h1{font:clamp(30px,6vh,44px) brush,serif;margin:8px 0}
+small{letter-spacing:.25em;color:#974931}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+p{margin:8px 0 16px;min-height:1.6em}
+button{font:18px brush,STSong,serif;background:#33594b;color:#fff4d4;border:3px double #d3ac65;padding:10px 26px;border-radius:5px;cursor:pointer}
+button:disabled{opacity:.7}
+#back{background:transparent;color:#574229;border:none;padding:10px}
+#forms button{padding:8px 9px;margin:2px;font-size:15px;background:transparent;color:#463821;border:1px solid #947d51}
+#forms button[aria-pressed=true]{background:#853d2b;color:white}
+main{width:min(100%,480px);padding:10px}
+canvas{max-width:min(100%,62dvh);margin:auto}
+#tones button{padding:8px 6px;font-size:15px;color:#503c29;background:transparent;border:1px solid transparent}
+#tones button:before{content:"";display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #52311455}
+#tones button[aria-pressed=true]{border-color:#885734;background:#fff4ce80}
+</style>
+<main>
+<small>竹 作 小 课</small><h1>巧制竹扇</h1>
+<canvas width="900" height="720" aria-label="从左向右拖动横向竹篾，也可点下方按钮穿入"></canvas>
+<div id="tones" aria-label="选择竹色"></div>
+<div id="forms" hidden></div>
+<p aria-live="polite"></p>
+<button id="go"></button>
+<button id="back" hidden>回货单</button>
+</main>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const hint=document.querySelector('p'), go=document.querySelector('#go'), back=document.querySelector('#back')
+const embedded=parent!==window
+back.hidden=!embedded
+back.onclick=()=>parent.postMessage('weave-close','*')
+ctx.scale(2,2)
+let row=0, progress=0, tight=0, busy=false, drag=null, audio
+const palettes=[
+  ['青竹',['#51532a','#bcc072','#a4a659','#818646','#535829'],['#926026','#ffdf90','#eac16c','#d89e4b','#895024']],
+  ['原竹',['#a36e34','#ffe9ad','#eac384','#d6a15c','#935d2c'],['#845122','#f5cc84','#d69957','#b87835','#754520']],
+  ['翠竹',['#22493e','#8abda0','#548e75','#36725d','#1a4439'],['#4e6742','#d2dca3','#98b67d','#739356','#374e2c']],
+  ['紫竹',['#39212b','#a87b73','#785050','#58313c','#341b25'],['#6f4233','#e2af8b','#bc8066','#995f4e','#67332b']]
+]
+let tone=0
+const tones=document.querySelector('#tones')
+palettes.forEach(([name,warp],index)=>{
+  const button=document.createElement('button')
+  button.textContent=name
+  button.style.setProperty('--tone',warp[2])
+  button.setAttribute('aria-pressed',String(index===tone))
+  button.onclick=()=>{
+    tone=index
+    Array.from(tones.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tone)))
+    draw()
+  }
+  tones.append(button)
+})
+function drawHandle(){
+  ctx.save()
+  ctx.translate(225,320*(1-handle))
+  const lacquer=ctx.createLinearGradient(-13,0,13,0)
+  ;['#341812','#7e3821','#bb7541','#783119','#341612'].forEach((c,i)=>lacquer.addColorStop(i/4,c))
+  ctx.fillStyle=lacquer
+  ctx.strokeStyle='#482214'
+  ctx.lineWidth=1.6
+  ctx.beginPath()
+  ctx.moveTo(-19,232)
+  ctx.bezierCurveTo(-15,284,-6,307,-7,343)
+  ctx.bezierCurveTo(-8,383,-14,408,-10,435)
+  ctx.bezierCurveTo(-22,459,22,459,10,435)
+  ctx.bezierCurveTo(14,408,8,383,7,343)
+  ctx.bezierCurveTo(6,307,15,284,19,232)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  for(const [y,width] of [[314,19],[319,18],[333,17],[430,23],[435,23]]){
+    ctx.fillStyle='#e7bc6e'
+    ctx.fillRect(-width/2,y,width,3)
+  }
+  ctx.fillStyle='#28584d'
+  ctx.fillRect(-8,322,16,10)
+  ctx.beginPath()
+  ctx.arc(0,445,4,0,Math.PI*2)
+  ctx.fill()
+  ctx.translate(0,445)
+  ctx.rotate(-.23-.45*(1-handle))
+  ctx.strokeStyle='#982b1c'
+  ctx.lineWidth=3
+  ctx.beginPath()
+  ctx.moveTo(0,0)
+  ctx.bezierCurveTo(-11,21,11,21,0,31)
+  ctx.bezierCurveTo(-11,21,11,21,0,0)
+  ctx.stroke()
+  for(let i=-11;i<=11;i++){
+    ctx.strokeStyle=['#76201a','#cf4c29','#a3291b','#ed7740'][(i+11)%4]
+    ctx.lineWidth=1.5
+    ctx.beginPath()
+    ctx.moveTo(i*.35,45)
+    ctx.quadraticCurveTo(i*.65-5,70,i+4,95+3*Math.cos(i))
+    ctx.stroke()
+  }
+  for(const [y,r,color] of [[30,5,'#ba873b'],[37,7,'#24594b'],[35,2,'#acd6a4'],[46,6,'#a22b18']]){
+    ctx.fillStyle=color
+    ctx.beginPath()
+    ctx.arc(0,y,r,0,Math.PI*2)
+    ctx.fill()
+  }
+  ctx.fillStyle='#edbd62'
+  ctx.fillRect(-6,49,12,3)
+  ctx.restore()
+}
+function strip(x,y,len,width,vertical,green){
+  ctx.save()
+  ctx.translate(x,y)
+  if(vertical)ctx.rotate(Math.PI/2)
+  const gradient=ctx.createLinearGradient(0,0,0,width)
+  const colors=palettes[tone][green?1:2]
+  colors.forEach((color,i)=>gradient.addColorStop([0,.08,.43,.94,1][i],color))
+  ctx.fillStyle=gradient
+  ctx.shadowColor='#381b0c88'
+  ctx.shadowBlur=9
+  ctx.shadowOffsetY=5
+  ctx.fillRect(0,0,len,width)
+  ctx.shadowColor='transparent'
+  for(let j=1;j<width;j+=1.6){
+    ctx.fillStyle=j%3<1?'#fff7bd42':'#412f141c'
+    ctx.fillRect(0,j,len,.6)
+  }
+  ctx.restore()
+}
+const forms=document.querySelector('#forms')
+const names=['圆形','六边形','心形','星星形']
+let stage='weave', shape=0, outline=[], ink=0, press=0, handle=0
+function contour(index){
+  const points=[]
+  for(let i=0;i<=240;i++){
+    const t=i/240*Math.PI*2
+    if(index===0)points.push([225+126*Math.sin(t),180-126*Math.cos(t)])
+    else if(index===2)points.push([225+128*Math.sin(t)**3,163-8*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))])
+    else{
+      const sides=index===1?6:10
+      const k=i*sides/240
+      const vertex=j=>{
+        const radius=index===3&&j%2?73:131
+        return [225+radius*Math.sin(j*2*Math.PI/sides),180-radius*Math.cos(j*2*Math.PI/sides)]
+      }
+      const a=vertex(Math.floor(k)), b=vertex(Math.floor(k)+1)
+      points.push(a.map((v,d)=>v+(b[d]-v)*(k%1)))
+    }
+  }
+  return points
+}
+function path(count=240){
+  ctx.beginPath()
+  outline.slice(0,count+1).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y))
+  if(count===240)ctx.closePath()
+}
+function weave(){
+  const x=i=>225+(i-3)*(43-3*tight)
+  function upright(i){strip(x(i)+20,14+i%2*5,330-i%2*8,40,true,true)}
+  for(let i=0;i<7;i++)upright(i)
+  for(let j=0;j<=Math.min(row,6);j++){
+    const y=160+(3-j)*(43-3*tight)
+    const end=j<row?400:68+332*progress
+    const start=j<row?50:4
+    strip(start,y,end-start,40,false,false)
+    for(let i=0;i<7;i++){
+      if((i+j)%2===0)continue
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(x(i)-20,y-3,40,46)
+      ctx.clip()
+      upright(i)
+      ctx.restore()
+    }
+    if(j===row&&!busy){
+      ctx.fillStyle='#903620'
+      ctx.font='26px brush,serif'
+      ctx.fillText('→',end-41,y+29)
+    }
+  }
+}
+function draw(){
+  ctx.clearRect(0,0,450,360)
+  if(stage==='weave'){weave();return}
+  ctx.save()
+  ctx.translate(225,180-77*press)
+  ctx.scale(1-.35*press,1-.35*press)
+  ctx.translate(-225,-180)
+  if(handle)drawHandle()
+  ctx.save()
+  if(press===1){path();ctx.clip()}
+  weave()
+  ctx.restore()
+  ctx.lineJoin='round'
+  path()
+  ctx.strokeStyle='#fff8d8'
+  ctx.lineWidth=5
+  ctx.setLineDash([6,5])
+  ctx.stroke()
+  ctx.setLineDash([])
+  path(ink)
+  ctx.strokeStyle=press===1?'#563317':'#a02f1e'
+  ctx.lineWidth=press===1?10:5
+  ctx.stroke()
+  if(press===1){
+    ctx.strokeStyle='#e4b965'
+    ctx.lineWidth=2
+    ctx.stroke()
+  }else if(ink<240){
+    ctx.beginPath()
+    ctx.arc(...outline[ink],9,0,Math.PI*2)
+    ctx.fillStyle='#9f3120'
+    ctx.fill()
+    ctx.strokeStyle='white'
+    ctx.lineWidth=2
+    ctx.stroke()
+  }
+  if(press>0&&press<1){
+    ctx.globalAlpha=Math.sin(Math.PI*press)*.98
+    strip(44,5,362,350,false,false)
+    strip(73,49,304,32,false,true)
+    strip(73,279,304,32,false,true)
+  }
+  ctx.restore()
+}
+function rustle(){
+  if(!audio)return
+  const sound=audio.createBuffer(1,Math.floor(audio.sampleRate*.48),audio.sampleRate)
+  const samples=sound.getChannelData(0)
+  let low=0
+  for(let i=0;i<samples.length;i++){
+    const t=i/samples.length
+    low+=.27*(Math.random()*2-1-low)
+    samples[i]=low*.36*Math.sin(Math.PI*t)**2*(.65+.35*Math.cos(49*t))
+  }
+  const source=audio.createBufferSource()
+  source.buffer=sound
+  source.connect(audio.destination)
+  source.start()
+}
+function animate(ms,paint,finish){
+  const start=performance.now()
+  function frame(now){
+    const t=Math.min(1,Math.max(0,(now-start)/ms))
+    paint(t*t*(3-2*t))
+    draw()
+    if(t<1)requestAnimationFrame(frame)
+    else finish()
+  }
+  requestAnimationFrame(frame)
+}
+function ready(){
+  busy=go.disabled=false
+  forms.hidden=stage!=='trace'
+  tones.hidden=stage==='handle'||stage==='done'
+  const labels={
+    weave:[row?'第 '+(row+1)+' / 7 道 · '+(row%2?'先下后上':'先上后下')+'，向右拖动':'匠人示范 · 第 1 / 7 道','穿入竹篾'],
+    trace:['选好扇形，沿红点顺时针描线','帮我描线'],
+    press:['轮廓已描好 · 合模压出扇面','压制定形'],
+    handle:['扇面已成 · 将竹柄装到下沿','装上扇柄与扇坠'],
+    done:[names[shape]+'竹扇已完成'+(embedded?' · 已记入货单':''),'再做一把']
+  }
+  ;[hint.textContent,go.textContent]=labels[stage]
+  draw()
+}
+function choose(i){
+  shape=i
+  outline=contour(i)
+  ink=0
+  Array.from(forms.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  ready()
+}
+names.forEach((name,i)=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>{if(!busy&&!drag)choose(i)}
+  forms.append(b)
+})
+function run(ms,paint,finish){
+  busy=go.disabled=true
+  animate(ms,paint,finish)
+}
+function insert(){
+  const from=progress
+  run(row?Math.max(160,850*(1-from)):2000,t=>progress=from+(1-from)*t,()=>{
+    row++
+    progress=0
+    if(row<7)return ready()
+    rustle()
+    run(500,t=>tight=t,()=>{stage='trace';choose(0)})
+  })
+}
+function next(){
+  if(busy||drag)return
+  if(window.AudioContext){
+    audio??=new AudioContext()
+    audio.resume()
+  }
+  if(stage==='done'){
+    row=progress=tight=press=handle=ink=0
+    stage='weave'
+    ready()
+  }
+  if(stage==='weave')return insert()
+  if(stage==='trace'){
+    const start=ink
+    return run(1200,t=>ink=Math.round(start+(240-start)*t),()=>{stage='press';ready()})
+  }
+  rustle()
+  if(stage==='press')return run(900,t=>press=t,()=>{stage='handle';ready()})
+  run(650,t=>handle=t,()=>{
+    stage='done'
+    if(embedded)parent.postMessage('weave-finished','*')
+    ready()
+  })
+}
+go.onclick=next
+canvas.onpointerdown=e=>{
+  if(busy||drag||!['trace','weave'].includes(stage))return
+  canvas.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX}
+}
+canvas.onpointermove=e=>{
+  if(e.pointerId!==drag?.id)return
+  if(stage==='trace'){
+    const rect=canvas.getBoundingClientRect()
+    const x=(e.clientX-rect.left)*450/rect.width
+    const y=(e.clientY-rect.top)*360/rect.height
+    let best=27, target=ink
+    for(let i=ink;i<=Math.min(240,ink+22);i++){
+      const distance=Math.hypot(outline[i][0]-x,outline[i][1]-y)
+      if(distance<best){best=distance;target=i}
+    }
+    ink=target
+    if(ink>=236){ink=240;drag=null;stage='press';ready()}
+  }else progress=Math.min(1,Math.max(0,(e.clientX-drag.x)/(canvas.clientWidth*.72)))
+  draw()
+}
+canvas.onpointerup=e=>{
+  if(e.pointerId!==drag?.id)return
+  const tap=Math.abs(e.clientX-drag.x)<7
+  drag=null
+  if(stage==='trace')return
+  if(tap||progress>.75)next()
+  else {progress=0;draw()}
+}
+canvas.onpointercancel=()=>{
+  if(!drag)return
+  drag=null
+  progress=0
+  draw()
+}
+ready()
+insert()
+</script></html>

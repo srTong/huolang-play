@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>古法织布</title>
+<style>
+@font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.ttf)}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#efe1c2 url(assets/antique-paper-texture.svg);color:#48311f;font:16px brush,STSong,serif}
+main{width:min(100%,460px);text-align:center;padding:10px}
+h1{font:36px brush,serif;margin:5px}
+small{color:#92412e;letter-spacing:.18em}
+canvas{width:min(100%,54dvh);display:block;margin:auto;touch-action:none;cursor:grab}
+p{margin:6px 0 12px;min-height:24px}
+button,select{font:inherit;cursor:pointer}
+#dyes,nav{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px auto}
+#dyes label{position:relative;display:flex;align-items:center;gap:7px;padding:6px 12px;color:#806042;font-size:13px;border-block:1px solid #ac865a90;background:linear-gradient(90deg,transparent,#fffae696,transparent)}
+#dyes label:before{content:"";width:23px;height:27px;border-block:3px solid #976139;box-shadow:0 1px 1px #523a2280;border-radius:3px;transform:rotate(-12deg);background:repeating-linear-gradient(175deg,#fff3 0 1px,transparent 1px 3px),linear-gradient(90deg,#23130555,transparent 25%,#fff4 45%,transparent 70%,#24110355),var(--silk)}
+#dyes label:after{content:"";width:6px;height:6px;border:solid #865834;border-width:0 1px 1px 0;transform:rotate(45deg);pointer-events:none}
+select{appearance:none;border:none;background:transparent;color:#432e1e;font-size:17px;font-weight:600;padding:8px 0;min-width:36px}
+#count{font-size:14px;color:#735438;letter-spacing:.1em}
+canvas{width:min(100%,50dvh)}
+h1{font-size:32px}
+p{margin:3px 0 8px}
+nav button{position:relative;color:#66432a;background:linear-gradient(#fff4d6,#eed3a5);border:1px solid #a37b4f;box-shadow:inset 0 0 0 3px #faebcb,inset 0 0 0 4px #a47b4a88,0 2px 0 #966744;border-radius:14px 4px;padding:12px 0;flex:0 1 100px;white-space:nowrap;font:19px brush,serif}
+#right{border-radius:4px 14px}
+#work{flex-basis:116px;border-radius:30px}
+nav button.active,#work:enabled{background:linear-gradient(#437364,#214c42);color:#fff1c7;box-shadow:inset 0 0 0 3px #274639,inset 0 0 0 4px #dcbd7a,0 2px 0 #624630}
+nav button.active:before{content:"◆";font-size:10px;color:#f5d595;margin-right:5px;vertical-align:middle}
+nav button:disabled{cursor:default;filter:saturate(.45);opacity:.72}
+nav button:enabled:active{transform:translateY(2px)}
+#exit{background:transparent;color:#68432e;border:0;padding:6px}
+#patterns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+#patterns button{background:#f8efd9;border:1px solid #a38053;padding:6px;color:#503820}
+#patterns canvas{width:100%;cursor:pointer;touch-action:auto;margin-bottom:5px}
+#patterns button:hover,#patterns button:focus-visible{outline:2px solid #a8392a}
+</style>
+<main><small>绣 坊 · 织 造 手 作</small><h1>古法织布</h1>
+<dialog id="picker" style="width:min(94%,420px);background:#f7eedb;color:#513721;border:4px double #92714d;text-align:center" aria-label="选择织布纹样">
+选一款纹样<div id="patterns"></div><button id="back">回货单</button></dialog>
+<div id="dyes"><label>甲线 <select id="first"></select></label><label>乙线 <select id="second"></select></label></div>
+<div id="count"></div>
+<canvas width="840" height="840" aria-label="双踏板木织机，按提示左右拖梭"></canvas>
+<p aria-live="polite"></p>
+<nav><button id="left">左踏板</button>
+<button id="work">打纬</button>
+<button id="right">右踏板</button></nav>
+<button id="exit" hidden>回货单</button></main>
+<script>
+const $=id=>document.getElementById(id)
+const canvas=document.querySelector('main > canvas'), c=canvas.getContext('2d')
+c.scale(2,2)
+const pedals=[$('left'),$('right')], work=$('work'), hint=document.querySelector('p')
+const inside=window!==parent
+$('exit').hidden=!inside
+$('exit').onclick=()=>parent.postMessage('weave-close','*')
+const dyes={'黛青':'#235e60','朱砂':'#ad432a','月白':'#e7e4ce','藕荷':'#ad7385','松绿':'#54794d','藤黄':'#d59b37','靛蓝':'#334679','栗棕':'#814934'}
+let blue=dyes.黛青, red=dyes.朱砂
+const selectors=[$('first'),$('second')]
+const clothCache=new Map()
+selectors.forEach((select,index)=>{
+  for(const [name,value] of Object.entries(dyes))select.add(new Option(name,value))
+  select.selectedIndex=index
+  select.parentElement.style.setProperty('--silk',select.value)
+  select.onchange=()=>{
+    const other=selectors[1-index]
+    if(other.value===select.value)other.value=index?red:blue
+    blue=selectors[0].value
+    red=selectors[1].value
+    for(const field of selectors)field.parentElement.style.setProperty('--silk',field.value)
+    clothCache.clear()
+    paint()
+  }
+})
+let rows,stage,lift,travel,beat,drag,locked
+function wood(x,y,w,h){
+  const g=c.createLinearGradient(x,y,x+(w<h?w:0),y+(w<h?0:h))
+  ;['#996f50','#e2c6a1','#cba681','#bc9873','#906746'].forEach((v,i)=>g.addColorStop(i/4,v))
+  c.fillStyle=g
+  c.fillRect(x,y,w,h)
+  c.fillStyle='#f7c07d55'
+  c.fillRect(x+2,y+2,w<h?2:w-4,w<h?h-4:2)
+}
+function line(x,y,X,Y,color,width){
+  c.beginPath()
+  c.moveTo(x,y)
+  c.lineTo(X,Y)
+  c.strokeStyle=color
+  c.lineWidth=width
+  c.stroke()
+}
+function fabric(n,bottom){
+  if(!n)return
+  const key=n+'-'+stage.includes('done')
+  if(!clothCache.has(key)){
+    const textile=document.createElement('canvas')
+    textile.width=512
+    textile.height=260
+    const pen=textile.getContext('2d')
+    pen.scale(2,2)
+    const curve=x=>stage==='done'?5*Math.sin(x*.049)+2*Math.sin(x*.104):.7*Math.sin(x*.06)
+    for(let i=0;i<124;i++){
+      const x=4+2*i, shift=curve(x)
+      const height=n*15
+      pen.drawImage(motif,i*6,420-n*60,6,n*60,x,116.5-height+shift,2.05,height)
+      for(let j=0;j<n*10;j++){
+        if(i>=5 && i<=118 && j>=3 && j<=66)continue
+        const y=115-1.5*j+shift
+        pen.fillStyle=(i+j)%4<2?red:blue
+        pen.fillRect(x,y,2.05,1.55)
+        pen.fillStyle='#fff2c477'
+        pen.fillRect(x,y,2,.4)
+        pen.fillStyle='#30190955'
+        pen.fillRect(x,y+1.2,2,.3)
+      }
+      if(stage==='done'){
+        pen.fillStyle='#a88255'
+        pen.fillRect(x,3+shift,.7,9+i%3)
+        pen.fillRect(x,116+shift,.7,8+i%4)
+      }
+      const shade=Math.sin(x*.049+1)*.13+.055*Math.sin(x*.103)
+      pen.fillStyle=shade>0?'rgba(255,244,199,'+shade+')':'rgba(45,18,10,'+(-shade)+')'
+      pen.fillRect(x,0,2,130)
+      if(i<3||i>120){
+        pen.fillStyle='#e3bf7c'
+        pen.fillRect(x,116-n*15+shift,1,15*n)
+      }
+    }
+    clothCache.set(key,textile)
+  }
+  c.drawImage(clothCache.get(key),82,bottom-116,256,130)
+}
+function beam(x,y,X,Y,width){
+  c.save()
+  c.translate(x,y)
+  c.rotate(Math.atan2(Y-y,X-x))
+  wood(0,-width/2,Math.hypot(Y-y,X-x),width)
+  c.restore()
+}
+function peg(x,y,r){
+  c.fillStyle='#855e40'
+  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+  c.fillStyle='#e6c79e'
+  c.beginPath();c.arc(x-1,y-1,r*.61,0,Math.PI*2);c.fill()
+}
+function frame(){
+  c.save()
+  c.fillStyle='#69452b15'
+  c.beginPath();c.ellipse(210,384,196,22,0,0,Math.PI*2);c.fill()
+  for(const side of [1,-1]){
+    c.save()
+    if(side<0){c.translate(420,0);c.scale(-1,1)}
+    beam(73,58,21,385,7)
+    beam(79,194,30,343,5)
+    beam(21,384,78,264,7)
+    wood(68,13,10,266)
+    wood(32,257,10,130)
+    wood(16,380,43,6)
+    beam(71,88,127,30,6)
+    for(const y of [54,59,64,244,248])wood(66,y,14,2)
+    peg(73,40,3)
+    peg(37,348,3)
+    c.restore()
+  }
+  wood(48,28,324,10)
+  wood(72,58,276,8)
+  for(const x of [71,349,146,274]){
+    peg(x,33,3.5)
+    line(x,36,x<210?78:342,100-19*lift,'#73512b',1.6)
+  }
+  wood(37,334,346,7)
+  for(const x of [148,272])line(x,262,x,376,'#725334',2)
+  c.restore()
+}
+function shuttleX(){return 42+336*(rows%2?1-travel:travel)}
+function paint(){
+  c.clearRect(0,0,420,420)
+  if(stage==='done'){
+    c.save()
+    c.translate(210,200)
+    c.rotate(-.15)
+    c.scale(1.25,1.65)
+    c.translate(-210,-243)
+    c.shadowColor='#48231e60';c.shadowBlur=18;c.shadowOffsetY=14
+    fabric(7,296)
+    c.restore()
+    return
+  }
+  frame()
+  c.fillStyle='#ac917276'
+  c.fillRect(86,66,248,229)
+  const edge=296-rows*15
+  const y=153+beat*(edge-161)
+  function warp(upper){
+    for(let i=0;i<124;i++){
+      if(Boolean((i+rows)%2)!==upper)continue
+      const x=87+i*2
+      const offset=(upper?-.28:.28)*lift
+      const color=upper?'#fff6de':'#ac8965'
+      line(x,66,x+offset*3,116+offset*22,color,upper?1.55:1.25)
+      line(x+offset*3,116+offset*22,x,edge,color,upper?1.55:1.25)
+    }
+  }
+  warp(false)
+  const x=shuttleX()
+  line(rows%2?334:86,y,x,y,rows%2?red:blue,3)
+  warp(true)
+  fabric(rows,296)
+  const reed=94-19*lift+beat*(edge-111)
+  for(const x of [73,347])line(x,38,x,reed,'#8c7256',1)
+  for(let i=0;i<=82;i++)line(87+i*3,reed,87+i*3,reed+19,'#856c53',.55)
+  wood(64,reed-2,292,5)
+  wood(64,reed+16,292,4)
+  wood(13,293,394,17)
+  for(const x of [25,55,365,395])wood(x,292,3,19)
+  for(const x of [38,382])peg(x,302,5)
+  if(rows){
+    fabric(1,309)
+    const sheen=c.createLinearGradient(0,294,0,310)
+    sheen.addColorStop(0,'#fff7de11')
+    sheen.addColorStop(.45,'#fff7de66')
+    sheen.addColorStop(1,'#36190966')
+    c.fillStyle=sheen;c.fillRect(86,294,248,15)
+  }
+  drawShuttle(x,y,rows%2?red:blue)
+  if(stage==='shuttle'&&!drag){
+    c.fillStyle='#75432b';c.font='32px brush,serif'
+    c.fillText(rows%2?'←':'→',194,164)
+  }
+  for(let i=0;i<2;i++)drawPedal(i)
+}
+function drawPedal(i){
+  c.save()
+  c.translate(154+i*112,330+(i===rows%2?lift*11:0))
+  c.rotate(i?-.065:.065)
+  const active=stage==='pedal'&&i===rows%2
+  const board=new Path2D('M-13 0 Q0 -5 13 0 L21 54 Q22 65 0 66 Q-22 65 -21 54 Z')
+  c.translate(0,4)
+  c.fillStyle='#815334'
+  c.fill(board)
+  c.translate(0,-4)
+  const surface=c.createLinearGradient(-19,0,19,0)
+  surface.addColorStop(0,'#be8751')
+  surface.addColorStop(.35,'#f2d6a0')
+  surface.addColorStop(1,'#cca16c')
+  c.fillStyle=surface
+  c.fill(board)
+  c.strokeStyle='#91623e'
+  c.lineWidth=1
+  c.stroke(board)
+  for(let j=-3;j<=3;j++)line(j*3,2,j*5,58,'#9e6a3940',.7)
+  peg(0,6,3)
+  for(let j=0;j<3;j++)line(-14,49+j*4,14,49+j*4,'#87542fa6',1.4)
+  c.fillStyle=active?'#a33d26':'#6e4a2b'
+  c.beginPath();c.arc(0,29,13,0,Math.PI*2);c.fill()
+  c.fillStyle='#fff1cd';c.font='18px brush,serif';c.textAlign='center'
+  c.fillText(i?'右':'左',0,35)
+  c.restore()
+}
+function drawShuttle(x,y,color){
+  c.save()
+  c.translate(x,y)
+  const hull=new Path2D('M-40 0 Q-30 -12 -19 -13 L19 -13 Q30 -12 40 0 Q31 11 18 12 L-18 12 Q-31 11 -40 0Z')
+  c.translate(0,3)
+  c.fillStyle='#684127';c.fill(hull)
+  c.translate(0,-3)
+  const grain=c.createLinearGradient(0,-13,0,13)
+  ;['#a96537','#ffdfa2','#d5a166','#ebbf82','#ab6535'].forEach((v,i)=>grain.addColorStop(i/4,v))
+  c.fillStyle=grain;c.fill(hull)
+  c.strokeStyle='#704026';c.lineWidth=1.2;c.stroke(hull)
+  c.fillStyle='#4c3020'
+  c.beginPath();c.roundRect(-24,-8,48,16,8);c.fill()
+  line(-24,0,24,0,'#edc280',2)
+  for(let i=-14;i<=14;i++){
+    const height=7-Math.abs(i)*.14
+    line(i-1,-height,i+1,height,color,2)
+    if(i%2===0)line(i-1,-height,i+1,height,'#fff7d869',.7)
+  }
+  for(const side of [-1,1]){
+    peg(30*side,0,2.4)
+    line(16*side,-7,16*side,7,'#deb069',2)
+  }
+  c.restore()
+}
+function update(){
+  const side=rows%2?'右':'左'
+  $('count').textContent=rows===0?'匠人示范 · 一梭':('已织 '+(rows-1)+' / 6 梭')
+  hint.textContent={pedal:'踩下'+side+'踏板，换一组经线',shuttle:'按住'+side+'侧梭子，划向另一端',beat:'点「打纬」，把纬线推紧',take:'六梭已齐，可以取布了',done:inside?'双色布已入货单，回去交给陆阿翁':'双色布已织成'}[stage]
+  pedals.forEach((button,i)=>{
+    button.hidden=rows===7
+    button.disabled=locked||stage!=='pedal'
+    button.classList.toggle('active',stage==='pedal'&&i===rows%2)
+  })
+  work.textContent={take:'取下双色布',done:'再织一副',shuttle:rows%2?'向左走梭':'向右走梭'}[stage]||'打纬'
+  work.disabled=locked||stage==='pedal'
+  paint()
+}
+function animate(ms,change,finish){
+  locked=true
+  update()
+  const start=performance.now()
+  function tick(now){
+    const t=Math.min(1,Math.max(0,(now-start)/ms))
+    change(t*t*(3-2*t))
+    paint()
+    if(t<1)requestAnimationFrame(tick)
+    else{finish();locked=false;update()}
+  }
+  requestAnimationFrame(tick)
+}
+function tread(i){
+  if(locked||stage!=='pedal')return
+  if(i!==rows%2){hint.textContent='换另一块踏板，让经线交错起来';return}
+  animate(400,t=>lift=t,()=>stage='shuttle')
+}
+function pass(){
+  const start=travel
+  animate(Math.max(100,(1-start)*850),t=>travel=start+(1-start)*t,()=>stage='beat')
+}
+function pack(){
+  animate(490,t=>{beat=t;lift=1-t},()=>{
+    rows++
+    lift=travel=beat=0
+    stage=rows===7?'take':'pedal'
+  })
+}
+function start(){
+  rows=lift=travel=beat=0
+  stage='pedal'
+  locked=true
+  update()
+  animate(3100,t=>{
+    lift=Math.min(1,t*5,(1-t)*5)
+    travel=Math.min(1,Math.max(0,(t-.22)*2))
+    beat=Math.max(0,(t-.75)*4)
+  },()=>{rows=1;lift=travel=beat=0})
+}
+pedals.forEach((button,i)=>button.onclick=()=>tread(i))
+work.onclick=()=>{
+  if(locked||drag)return
+  if(stage==='shuttle')pass()
+  else if(stage==='beat')pack()
+  else if(stage==='take'){
+    stage='done'
+    if(inside)parent.postMessage('cloth-finished','*')
+    update()
+  }else if(stage==='done')choosePattern()
+}
+function point(e){
+  const r=canvas.getBoundingClientRect()
+  return [(e.clientX-r.left)*420/r.width,(e.clientY-r.top)*420/r.height]
+}
+canvas.onpointerdown=e=>{
+  if(locked||drag)return
+  const [x,y]=point(e)
+  if(stage==='pedal'&&y>320&&x>100&&x<320)return tread(x<210?0:1)
+  if(stage!=='shuttle'||Math.abs(x-shuttleX())>48||Math.abs(y-153)>40)return
+  drag=e.pointerId
+  canvas.setPointerCapture(drag)
+}
+canvas.onpointermove=e=>{
+  if(e.pointerId!==drag)return
+  const x=point(e)[0]
+  travel=Math.min(1,Math.max(0,(rows%2?378-x:x-42)/336))
+  paint()
+}
+canvas.onpointerup=e=>{
+  if(e.pointerId!==drag)return
+  canvas.onpointermove(e)
+  drag=null
+  if(travel>.8)pass()
+  else{travel=0;update();hint.textContent='将梭子一直划到对面木框'}
+}
+canvas.onpointercancel=()=>{if(drag!=null){drag=null;travel=0;update()}}
+let motif
+const picker=$('picker')
+$('back').hidden=!inside
+$('back').onclick=$('exit').onclick
+picker.oncancel=e=>{e.preventDefault();if(inside)$('exit').click()}
+function choosePattern(){
+  picker.showModal()
+}
+function pattern(name,sky,draw){
+  const tile=document.createElement('canvas')
+  tile.width=248
+  tile.height=140
+  const ctx=tile.getContext('2d')
+  ctx.scale(2,2)
+  function shape(color,path){
+    ctx.fillStyle=color
+    ctx.fill(new Path2D(path))
+  }
+  function oval(color,x,y,w,h,angle=0){
+    ctx.fillStyle=color
+    ctx.beginPath()
+    ctx.ellipse(x,y,w,h,angle,0,Math.PI*2)
+    ctx.fill()
+  }
+  ctx.fillStyle=sky
+  ctx.fillRect(0,0,124,70)
+  draw(shape,oval)
+  const data=ctx.getImageData(0,0,tile.width,tile.height).data
+  // Six samples per crossing keep the raised threads visible on high-density screens.
+  tile.width=744
+  tile.height=420
+  const fabricImage=ctx.createImageData(tile.width,tile.height)
+  const out=fabricImage.data
+  let seed=1741
+  function variation(){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    return seed/4294967296-.5
+  }
+  const warp=Array.from({length:124},variation)
+  const weft=Array.from({length:70},variation)
+  const profile=[.68,1.04,1.22,1.14,.98,.79]
+  for(let y=0;y<420;y++){
+    const row=Math.floor(y/6)
+    for(let x=0;x<744;x++){
+      const col=Math.floor(x/6)
+      const vertical=(col+row)%4<2
+      const across=(vertical?x:y)%6
+      const along=(vertical?y:x)%6
+      const thread=vertical?warp[col]:weft[row]
+      const offset=4*(row*2*248+col*2)
+      const target=4*(y*744+x)
+      const twist=Math.sin((along+across)*1.05)*.035
+      const light=profile[across]+thread*.19+variation()*.12+twist
+      const glint=across===2?15:0
+      for(let k=0;k<3;k++){
+        const dye=data[offset+k]
+        out[target+k]=dye*light+glint+(vertical?5:0)
+      }
+      out[target+3]=255
+    }
+  }
+  ctx.putImageData(fabricImage,0,0)
+  const button=document.createElement('button')
+  button.append(tile,name)
+  button.onclick=()=>{
+    motif=tile
+    clothCache.clear()
+    picker.close()
+    start()
+  }
+  $('patterns').append(button)
+}
+const ivory='#fff3d6', ink='#302f32'
+pattern('青绿山水','#efe0b9',(shape,oval)=>{
+  oval('#c65737',87,17,8,8)
+  shape('#94b6a0','M0 38L23 12 33 25 48 8 74 36 100 21 124 35V70H0Z')
+  shape('#388783','M0 29L12 20 19 31 33 14 41 31 47 26 67 48 93 32 110 15 124 29V70H0Z')
+  shape('#18575b','M0 44L16 29 34 48 53 37 73 55 99 44 113 27 124 43V70H0Z')
+  shape('#bdd7bd','M0 48Q32 53 84 46Q47 53 76 55L124 62V70H10Q21 61 54 58Q68 55 0 48')
+  shape('#75432b','M55 61H72L68 64H58Z')
+  shape(ivory,'M64 60V50L58 60Z')
+})
+pattern('天青瑞鹤','#71988e',(shape,oval)=>{
+  oval('#c84932',89,21,13,13)
+  shape(ink,'M52 38L6 55 38 40 15 44 48 33Z M49 36L29 9 39 15 37 6 48 14 48 7 64 33Z M58 36L82 57 72 55 76 63 52 45Z')
+  shape(ivory,'M33 38Q50 29 64 31Q81 33 86 19L91 21Q83 40 57 42L39 42Z M47 36L38 18 49 23 48 16 65 34Z M50 38L67 54 65 48 74 51 61 35Z')
+  oval(ink,90,19,6,4)
+  oval('#cf3826',90,16,4,2)
+  shape('#eec46d','M95 18L111 16 94 21Z')
+  oval(ivory,92,19,1,1)
+})
+pattern('羊毛卷卷','#74b5cf',(shape,oval)=>{
+  for(const x of [19,96]){
+    oval(ivory,x,16,13,3)
+    oval(ivory,x+2,13,6,5)
+  }
+  shape('#87a65c','M0 47Q38 37 72 48T124 40V70H0Z')
+  for(const x of [45,53,69,76])oval(ink,x,51,2,9)
+  for(let i=0;i<12;i++)oval(ivory,59+17*Math.cos(i*.524),36+10*Math.sin(i*.524),8,8)
+  oval(ivory,59,36,20,13)
+  oval('#514138',82,37,8,10)
+  oval('#514138',82,31,14,3)
+  oval(ivory,81,28,7,4)
+  for(const x of [79,85])oval(ivory,x,36,1,1)
+})
+pattern('快乐修狗','#dce2b1',(shape,oval)=>{
+  shape('#79964c','M0 29Q39 18 72 31T124 23V70H0Z')
+  for(let i=0;i<19;i++)oval(i%2?ivory:'#efbe44',i*37%124,35+i*17%31,2,1.5)
+  const fur='#c87732'
+  shape(fur,'M43 44Q22 43 29 23Q34 39 47 35Z')
+  for(const x of [45,54,71,78])oval(fur,x,50,4,10)
+  oval(fur,60,41,23,12)
+  shape('#864422','M66 26L66 7 78 18 92 8 91 30Z')
+  oval(fur,79,28,15,13)
+  oval(ivory,80,33,10,6)
+  for(const x of [73,86])oval(ink,x,26,1.6,2)
+  oval(ink,80,31,3,2)
+  oval('#cc5741',80,37,2,3)
+})
+choosePattern()
+</script></html>

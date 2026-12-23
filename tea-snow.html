@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一盏浮雪 · 茶铺吃瓜</title>
+<style>
+@font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.ttf)}
+*{box-sizing:border-box}
+body{margin:0;color:#443122;background:#eee0bf url(assets/antique-paper-texture.svg);font:16px STSong,serif;text-align:center;min-height:100dvh;display:grid;place-items:center}
+main{width:min(100vw,480px);padding:10px}
+h1{font:38px brush,serif;margin:3px}
+small{color:#944833;letter-spacing:.2em}
+canvas{display:block;width:min(100%,54dvh);margin:auto;touch-action:none;cursor:crosshair}
+button{font:16px STSong,serif;background:transparent;color:#674a32;border:1px solid #af8c59;border-radius:6px;padding:9px 10px;margin:2px;cursor:pointer}
+button[aria-pressed=true],#act{background:#335648;color:#fff4d7;border:3px double #d1b47d;padding:7px 8px}
+#act{font:20px brush,serif;padding:9px 21px}
+p{margin:7px 0;min-height:23px}
+#back{border:none}
+#patterns button{font-size:15px;padding:8px 6px}
+#patterns button[aria-pressed=true]{padding:6px 4px}
+progress{width:62%;height:8px;accent-color:#4c6c50}
+</style>
+<main><small>茶铺吃瓜 · 点茶</small><h1>一盏浮雪</h1>
+<div id="step"></div>
+<canvas width="900" height="900" aria-label="在建盏内往返击拂，起沫后用手指绘画"></canvas>
+<progress max="100" value="0" hidden></progress>
+<div id="patterns" hidden></div>
+<p role="status"></p>
+<button id="undo" hidden>撤笔</button><button id="clear" hidden>重画</button>
+<button id="act"></button><button id="back" hidden>回货单</button></main>
+<script>
+const el=id=>document.getElementById(id)
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d')
+c.scale(2,2)
+c.translate(225,225)
+const statusText=document.querySelector('p'), meter=document.querySelector('progress')
+const embedded=parent!==window
+el('back').hidden=!embedded
+el('back').onclick=()=>parent.postMessage('weave-close','*')
+const stages=[
+ ['温盏','拖汤瓶入盏，温热茶盏','温盏'],
+ ['投茶','移入一匙细茶末','投茶'],
+ ['调膏','在盏中划圈，调匀茶膏','调膏'],
+ ['注汤','长按盏内注水，至金线处收手','注汤'],
+ ['击拂','在盏内快速左右划动，让茶沫浮起','助力击拂'],
+ ['茶百戏','沿浅线描绘，或选自由作画','画好了'],
+ ['奉茶','把茶盏向下拖至茶托','奉茶'],
+ ['茶成','一盏浮雪 · 已奉茶','再点一盏']]
+const designs={
+ 梅花:'M-97 77 Q-47 30 -28 39 T64 -66 M-28 39 Q-50 6 -44 -32 M23 -12 Q60 -4 87 -24',
+ 竹叶:'M-72 92 Q-26 1 38 -94 M-38 28 Q-78 1 -90 -58 Q-50 -38 -38 28 M-7 -14 Q45 -62 93 -37 Q34 -38 -7 -14 M-7 -14 Q-40 -56 -12 -97 Q-18 -52 -7 -14 M-38 28 Q26 16 59 70 Q15 35 -38 28',
+ 游鱼:'M-97 -10 Q-45 -78 48 0 Q-36 72 -97 -10 M48 0 Q63 -27 94 -39 Q75 0 98 40 Q64 29 48 0 M-59 -32 Q-35 -8 -60 23 M-26 -33 L0 -58 L19 -15 M-74 -11 l4 2',
+ 远山:'M-117 35 L-68 -28 L-35 6 L7 -70 L72 18 L90 -4 L119 36 M-66 48 Q0 39 88 48 M-44 62 H54 M-18 76 H22 M-15 -32 L6 -17 L23 -42',
+ 自由:''}
+let stage=0, pattern='梅花', strokes=[], pointer=null, amount=0, foam=[], whisk=[18,10], auto=false, last=0, direction=0, sweep=0, steam=0
+const buttons=Object.keys(designs).map(name=>{
+  const b=document.createElement('button')
+  b.textContent=name
+  b.onclick=()=>{pattern=name;buttons.forEach(v=>v.setAttribute('aria-pressed',String(v===b)))}
+  el('patterns').append(b)
+  return b
+})
+buttons[0].click()
+el('undo').onclick=()=>strokes.pop()
+el('clear').onclick=()=>strokes=[]
+function enter(n){
+  stage=n
+  pointer=null
+  auto=false
+  amount=0
+  direction=sweep=0
+  const [title,note,action]=stages[n]
+  el('step').textContent=title
+  statusText.textContent=note
+  el('act').textContent=action
+  el('act').disabled=false
+  el('patterns').hidden=el('clear').hidden=el('undo').hidden=n!==5
+  meter.hidden=n!==3&&n!==4
+  if(n===0){foam=[];strokes=[];steam=0}
+  if(n===7&&embedded)parent.postMessage('tea-served','*')
+}
+el('act').onclick=()=>{
+  if(stage===5&&!strokes.length){statusText.textContent='先在茶面上落一笔';return}
+  if(stage===5||stage===6||stage===7)return enter((stage+1)%8)
+  auto=true
+  el('act').disabled=true
+}
+function disc(x,y,r,color){
+  c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+}
+function wash(r,colors){
+  const gradient=c.createRadialGradient(-18,-20,2,0,0,r)
+  colors.forEach((color,i)=>gradient.addColorStop(i/(colors.length-1),color))
+  disc(0,0,r,gradient)
+}
+function brush(x,y){
+  c.save();c.translate(x,y);c.rotate(.65)
+  for(let i=-16;i<=16;i++){
+    c.strokeStyle=i%2?'#e2bb6c':'#98642e'
+    c.lineWidth=1.6;c.beginPath();c.moveTo(i*.72,-52)
+    c.bezierCurveTo(i*1.5,-36,i*2,12,i*1.35,17-Math.abs(i)*.48);c.stroke()
+  }
+  const g=c.createLinearGradient(-14,0,14,0)
+  ;['#8c5628','#f9d88e','#dbac5e','#95652f'].forEach((v,i)=>g.addColorStop(i/3,v))
+  c.fillStyle=g;c.fillRect(-13,-149,26,100)
+  c.fillStyle='#503526';c.fillRect(-14,-58,28,6)
+  c.fillStyle='#ffdf99';c.fillRect(-14,-118,28,3)
+  c.restore()
+}
+function froth(x,y,gain){
+  amount=Math.min(1,amount+gain)
+  for(let i=0;i<Math.ceil(gain*1200)&&foam.length<1600;i++){
+    const angle=Math.random()*6.28, radius=Math.random()*49
+    foam.push({x:x+radius*Math.cos(angle),y:y+radius*Math.sin(angle),r:1+Math.random()*6,angle:Math.random()*6.28})
+  }
+}
+function drawArt(){
+  if(stage===5){
+    const guide=new Path2D(designs[pattern])
+    if(pattern==='梅花')for(const [x,y] of [[-44,-32],[63,-65],[77,-20],[-26,36]]){
+      for(let j=0;j<5;j++){
+        const a=j*1.257
+        const X=x+12*Math.cos(a),Y=y+12*Math.sin(a)
+        guide.moveTo(X+8,Y);guide.arc(X,Y,8,0,6.284)
+      }
+    }
+    c.setLineDash([4,5]);c.strokeStyle='#7b634d99';c.lineWidth=2;c.stroke(guide);c.setLineDash([])
+  }
+  c.lineCap='round';c.lineJoin='round'
+  for(const points of strokes){
+    c.beginPath();c.moveTo(...points[0])
+    for(const p of points)c.lineTo(...p)
+    c.strokeStyle='#887d3c55';c.lineWidth=8;c.stroke()
+    c.strokeStyle='#44501f';c.lineWidth=4;c.stroke()
+    disc(...points[0],2,'#44501f')
+  }
+}
+function paint(t){
+  c.clearRect(-225,-225,450,450)
+  c.save()
+  if(stage>=6){
+    c.translate(0,35)
+    wash(181,['#ab7443','#88542e','#d7a664','#754528'])
+    c.translate(0,stage===6?-55:0);c.scale(.8,.8)
+  }
+  c.shadowBlur=22;c.shadowColor='#39241388';c.shadowOffsetY=11
+  disc(0,0,173,'#392a21')
+  c.shadowBlur=c.shadowOffsetY=0
+  wash(172,['#161b18','#1c2422','#382d24','#b18450'])
+  for(let i=0;i<440;i++){
+    c.rotate(Math.PI/220)
+    c.fillStyle=i%3?'#e9c78935':'#38211375'
+    c.fillRect(0,133,1,20+13*Math.cos(i*17))
+  }
+  disc(0,0,146,'#202720')
+  c.save();c.beginPath();c.arc(0,0,144,0,6.284);c.clip()
+  if(stage===0)disc(0,0,142*amount,'#93b0a47a')
+  if(stage===1||stage===2)wash(4+52*(stage===1?amount:1)+amount*(stage===2?45:0),['#a3ac4e','#59662c','#34471e'])
+  if(stage>=3)wash(stage===3?95+49*amount:145,['#a4b353','#6a8336','#42531c'])
+  if(stage===4){
+    disc(0,0,145,'rgba(255,248,216,'+amount**1.8+')')
+    for(const b of foam){
+      b.x+=(Math.cos(b.angle)*125-b.x)*.013
+      b.y+=(Math.sin(b.angle)*125-b.y)*.013
+      const r=b.r*(1-.64*amount)
+      disc(b.x,b.y,r,'#fffee3bc')
+      disc(b.x-r*.3,b.y-r*.3,r*.32,'#ffffff')
+    }
+  }
+  if(stage>=5){
+    wash(145,['#fffceb','#f6f1d5','#dedaaa'])
+    for(const b of foam)disc(b.x,b.y,b.r*.23,'#ffffff83')
+    drawArt()
+  }
+  c.restore()
+  if(stage===2||stage===4)brush(...whisk)
+  if(stage===0||stage===3){
+    c.save();c.translate(147,-145);c.rotate(-.72)
+    c.fillStyle='#527168';c.beginPath();c.moveTo(-20,-19);c.lineTo(-110,-4);c.lineTo(-110,5);c.lineTo(-18,22);c.fill()
+    disc(0,0,47,'#365650');disc(-3,-4,40,'#719183');disc(0,0,26,'#405e52');disc(0,0,9,'#c5a16c')
+    c.restore()
+    if(auto||pointer){
+      c.beginPath();c.moveTo(65,-72);c.quadraticCurveTo(32,-64,12,-15);c.strokeStyle='#f5ffedbd';c.lineWidth=6;c.stroke()
+    }
+  }
+  if(stage===1){
+    c.save();c.translate(125*(1-amount),-121*(1-amount));c.rotate(-.75)
+    c.fillStyle='#cd9e56';c.fillRect(0,-6,120,12);disc(0,0,24,'#e1b978');disc(0,0,19,'#758333');c.restore()
+  }
+  if(steam>0){
+    for(let i=0;i<3;i++){
+      const drift=Math.sin(t/590+i)*15
+      c.beginPath();c.moveTo(i*43-45,-68);c.bezierCurveTo(i*43-70+drift,-105,i*43-15,-142,i*43-48+drift,-184)
+      c.strokeStyle='rgba(255,255,242,'+steam*.34+')';c.lineWidth=5;c.stroke()
+    }
+  }
+  c.restore()
+}
+function frame(t){
+  const dt=Math.min(50,t-last);last=t
+  steam=Math.max(0,steam-dt/3500)
+  if(auto&&stage===4){
+    whisk=[Math.sin(t*.024)*73,Math.cos(t*.009)*37]
+    froth(...whisk,dt/4300)
+  }else if(auto||stage===3&&pointer){
+    amount+=dt/(stage===3?1550:1050)
+    if(stage===2)whisk=[44*Math.cos(t*.016),44*Math.sin(t*.016)]
+  }
+  meter.value=amount*100
+  if(amount>=1&&stage<5){
+    if(stage===0||stage===3)steam=1
+    enter(stage+1)
+  }
+  paint(t)
+  requestAnimationFrame(frame)
+}
+function position(e){
+  const r=canvas.getBoundingClientRect()
+  return [(e.clientX-r.left)*450/r.width-225,(e.clientY-r.top)*450/r.height-225]
+}
+canvas.onpointerdown=e=>{
+  if(pointer||auto||stage===7)return
+  const [x,y]=position(e)
+  if(stage===5&&Math.hypot(x,y)>144)return
+  canvas.setPointerCapture(e.pointerId)
+  pointer={id:e.pointerId,x,y,time:e.timeStamp}
+  if(stage===5)strokes.push([[x,y]])
+}
+canvas.onpointermove=e=>{
+  if(!pointer||pointer.id!==e.pointerId||auto)return
+  const [x,y]=position(e), dx=x-pointer.x,dy=y-pointer.y
+  const dt=Math.max(1,e.timeStamp-pointer.time),d=Math.hypot(dx,dy)
+  if(stage<2&&Math.hypot(x,y)<90)auto=true
+  if(stage===6&&y>52&&dy>0)enter(7)
+  if(Math.hypot(x,y)<144){
+    if(stage===2||stage===4)whisk=[x,y]
+    if(stage===2)amount+=Math.min(d,30)/650
+    if(stage===4){
+      if(direction!==Math.sign(dx)&&Math.abs(dx)>1){direction=Math.sign(dx);sweep=0}
+      sweep+=Math.abs(dx)
+      if(sweep>12)froth(x,y,Math.min(35,Math.abs(dx))*Math.min(1,d/dt)/1650)
+    }
+    if(stage===5&&d>1)strokes.at(-1).push([x,y])
+  }
+  if(pointer)pointer={id:e.pointerId,x,y,time:e.timeStamp}
+}
+canvas.onpointerup=canvas.onpointercancel=()=>{pointer=null}
+enter(0)
+requestAnimationFrame(frame)
+</script></html>
