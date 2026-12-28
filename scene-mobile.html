@@ -5,17 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#efe9da">
   <title>南宋市井行</title>
-  <link rel="preload" as="image" href="assets/cutouts/02-cart.webp">
-  <link rel="preload" as="image" href="assets/animations/willow-gale-steady-right-rise-fall-24f.gif">
   <link rel="preload" as="image" href="assets/scenes/纯背景-右侧扩展-v2-衔接修正版.webp" fetchpriority="high">
-  <link rel="preload" as="font" href="assets/MaShanZheng-Regular.ttf" type="font/ttf" crossorigin>
+  <link rel="preload" as="font" href="assets/MaShanZheng-Regular.woff2" type="font/woff2" crossorigin>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     .scene { -webkit-user-select: none; user-select: none; }
     button { -webkit-appearance: none; appearance: none; }
     button:focus:not(:focus-visible) { outline: none; }
     html, body { margin: 0; min-height: 100%; background: #ded9c9; }
-    @font-face { font-family: 'Scene Handwriting'; src: url('assets/MaShanZheng-Regular.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Scene Handwriting'; src: url('assets/MaShanZheng-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
     body { display: flex; justify-content: center; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; }
     button { font-family: inherit; }
     .scene { position: relative; width: min(100%, 600px); aspect-ratio: 1488 / 2640; overflow: hidden; background: #ded9c9; }
@@ -445,7 +443,7 @@
 </head>
 <body>
   <audio id="opening-audio" src="assets/audio/peddler-and-rattle.mp3" preload="auto" loop></audio>
-  <audio id="wind-audio" src="assets/audio/soundreality-wind-blowing-457954.mp3" preload="auto" loop></audio>
+  <audio id="wind-audio" src="assets/audio/soundreality-wind-blowing-457954.mp3" preload="none" loop></audio>
   <audio id="background-music" src="assets/audio/nastelbom-asian-asian-china-chinese-music-501705.mp3" preload="none" loop></audio>
   <main class="scene" aria-label="南宋市井行动态开始界面">
     <div class="camera">
@@ -454,19 +452,19 @@
     <button class="house-hitbox" type="button" aria-label="查看临街房屋"></button>
     <button class="house-marker" type="button" aria-label="探索这座房屋" hidden></button>
     <div class="street-goods"></div>
-    <img class="layer willow" src="assets/animations/willow-gale-both-sides-sway-2x-24f.gif" alt="">
-    <img class="layer boat" src="assets/animations/river-boat-oar-smooth-mobile.gif" alt="">
-    <img class="layer peddler" src="assets/animations/peddler-calling-30-percent.gif" alt="">
+    <img class="layer willow" data-animation="assets/animations/willow-gale-both-sides-sway-2x-24f.webp" alt="">
+    <img class="layer boat" data-animation="assets/animations/river-boat-oar-smooth-mobile.webp" alt="">
+    <img class="layer peddler" fetchpriority="high" src="assets/animations/peddler-calling-30-percent.webp" alt="">
     <button class="delivery" type="button" hidden aria-label="向陆阿翁归还货物"><span>陆阿翁 · 交货</span></button>
-    <img class="layer cart" src="assets/animations/cart-goods-sway-hd-mobile.gif" alt="">
+    <img class="layer cart" src="assets/animations/cart-goods-sway-hd-mobile.webp" alt="">
     <button class="master-talk ledger-close" type="button">问货单</button>
     <div class="master-rack"></div>
     <img class="cart-lantern" data-src="assets/cutouts/bamboo-paper-lantern.svg" hidden alt="挂在货担上的手作纸灯">
-    <img class="layer child-green" src="assets/animations/child-green-wave-nod-defringed-v2.gif" alt="">
-    <img class="layer child-lightgreen" src="assets/animations/child-lightgreen-drawn-jump-mobile-v4-hd.gif" alt="">
-    <img class="layer child-back" src="assets/animations/child-back-clap-breeze-transparent.gif" alt="">
-    <img class="layer child-purple" src="assets/animations/child-purple-wave-drawn-mobile.gif" alt="">
-    <button class="start" type="button" aria-label="点击开始"><img src="assets/animations/start-button-breathe-glow-terracotta.gif" alt=""></button>
+    <img class="layer child-green" data-animation="assets/animations/child-green-wave-nod-defringed-v2.webp" alt="">
+    <img class="layer child-lightgreen" data-animation="assets/animations/child-lightgreen-drawn-jump-mobile-v4-hd.webp" alt="">
+    <img class="layer child-back" data-animation="assets/animations/child-back-clap-breeze-transparent.webp" alt="">
+    <img class="layer child-purple" data-animation="assets/animations/child-purple-wave-drawn-mobile.webp" alt="">
+    <button class="start" type="button" aria-label="点击开始"><img fetchpriority="high" src="assets/animations/start-button-breathe-glow-terracotta.webp" alt=""></button>
     </div>
     <img class="tea-shop" alt="茶铺">
     <div class="tea-people">
@@ -1311,6 +1309,18 @@
         if (!scene.classList.contains('started')) document.addEventListener('click', retryOpeningAudio, true);
       });
     }
+    // Start secondary layers after the opening artwork has decoded.
+    function loadSecondaryLayers() {
+      for (const image of document.querySelectorAll('img[data-animation]')) {
+        image.src = image.dataset.animation;
+        delete image.dataset.animation;
+      }
+    }
+    const street = new Image();
+    street.src = document.querySelector('link[as="image"]').href;
+    Promise.allSettled([street, document.querySelector('.peddler'), start.querySelector('img')]
+      .map(image => image.decode())).then(loadSecondaryLayers);
+
     function loadGoods() {
       // Street slots are detached from the tray but still supply images for orders.
       const images = new Set(document.querySelectorAll('img[data-src]'));
@@ -1364,7 +1374,10 @@
         }
       }).catch(() => {});
       document.querySelector('.scene').classList.add('started');
-      document.querySelector('.willow').src = 'assets/animations/willow-gale-steady-right-rise-fall-24f.gif';
+      const willow = document.querySelector('.willow');
+      delete willow.dataset.animation;
+      loadSecondaryLayers();
+      willow.src = 'assets/animations/willow-gale-steady-right-rise-fall-24f.webp';
       start.disabled = true;
       {
         const cart = document.querySelector('.cart');
