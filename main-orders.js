@@ -50,17 +50,27 @@ function canCraft(product, parts) {
 }
 let leafImage = saved?.leafImage || '';
 function openWeave(product = '竹扇') {
+  const cake = product === cakeName;
   const cloth = product === '双色布';
   const leaf = product === '茶叶拓笺';
   const dialog = document.createElement('dialog');
   const frame = document.createElement('iframe');
-  frame.title = leaf ? '一叶留青' : cloth ? '古法织布' : '巧制竹扇';
-  frame.src = leaf ? 'leaf-print.html' : cloth ? 'loom.html' : 'bamboo-weave.html';
+  frame.title = cake ? cakeName : leaf ? '一叶留青' : cloth ? '古法织布' : '巧制竹扇';
+  frame.src = cake ? 'spring-cake.html' : leaf ? 'leaf-print.html' : cloth ? 'loom.html' : 'bamboo-weave.html';
   frame.style.cssText = 'display:block;width:min(94vw,480px);height:min(90dvh,680px);border:0';
   dialog.style.cssText = 'padding:0;border:2px solid #86643d';
   function receive(event) {
     if (event.source !== frame.contentWindow) return;
     if (event.data === 'weave-close') dialog.close();
+    if (cake) {
+      if(event.data?.type==='cake-finished' && ['梅花','海棠','团圆'].includes(event.data.shape)){
+        cakeShape=event.data.shape;
+        made.add(cakeName);
+        refreshTasks();
+        dialog.close();
+      }
+      return;
+    }
     if (leaf) {
       if (event.data?.type === 'leaf-finished' && typeof event.data.image === 'string' && event.data.image.startsWith('data:image/jpeg;base64,')) {
         leafImage = event.data.image;
@@ -89,6 +99,7 @@ function renderBill() {
   });
   clothTab.disabled = !roomOpen('embroidery');
   fanTab.disabled = !roomOpen('bamboo');
+  if(viewed==='cake')return renderCakeBill();
   if (viewed === 'cloth') {
     const handed = delivered.has('双色布');
     for (const tab of orderTabs.children) tab.setAttribute('aria-pressed', String(tab === clothTab));
@@ -262,6 +273,12 @@ function refreshCampaign() {
     row.append(illustration('蒲扇').cloneNode(),'竹扇',node('small','已制成'));
     stock.append(row);
   }
+  if(made.has(cakeName)){
+    const row=node('li',cakeName+' · '+cakeShape);
+    row.append(node('small',delivered.has(cakeName)?'已交付':'待交付'));
+    stock.append(row);
+  }
+  refreshFlowers();
   const materialStock=ledger.querySelector('.order-stock');
   const materials = materialStock.querySelector('ul');
   materials.replaceChildren();
@@ -286,6 +303,69 @@ const clothTab = action(orderTabs, '古法织布', () => {
   renderBill();
 });
 const fanTab = action(orderTabs,'巧制竹扇',()=>{ viewed='fan'; renderBill(); });
+const cakeName = '春宴花糕';
+const flowers = new Set(blossoms.map(b=>b[0]).filter(n=>saved?.flowers?.includes(n)));
+let cakeShape = saved?.cakeShape || '';
+const cakeTab = action(orderTabs,'春宴雅集',()=>{viewed='cake';renderBill()});
+function showCakeBill(){
+  stopInertia();
+  viewed='cake';
+  renderBill();
+  orderDialog.showModal();
+  orderDialog.scrollTop=0;
+}
+const flowerButtons=blossoms.map(([name,x,y],i)=>{
+  const b=action(rooms.springBanquet.layer,'',()=>{
+    if(suppressClick || flowers.has(name)) return;
+    flowers.add(name);
+    refreshTasks();
+    if(flowers.size===blossoms.length) showCakeBill();
+  });
+  b.className='spring-flower';
+  b.setAttribute('aria-label','采'+name);
+  b.style.cssText='position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);border:0;background:none;padding:0;width:clamp(54px,8.6vh,88px);filter:drop-shadow(0 1px 1px #54391933);left:'+x+'%;top:'+y+'%';
+  b.innerHTML=blossomArt(i);
+  return b;
+});
+function refreshFlowers(){
+  flowerButtons.forEach((b,i)=>b.hidden=flowers.has(blossoms[i][0]));
+  if(currentRoom!=='springBanquet') return;
+  const count=flowers.size+' / '+blossoms.length;
+  const status=delivered.has(cakeName)?'已交付':made.has(cakeName)?'待交付':flowers.size===blossoms.length?'可制糕':'采花 '+count;
+  document.querySelector('.collection-heading').textContent=cakeName+' · '+status;
+  tasks.querySelector('.task-count').textContent=count;
+  tasks.querySelector('.task-progress').textContent='春宴雅集 · '+status;
+  tasks.querySelector('.task-finds').replaceChildren(...[...flowers].map(n=>node('span',n+' ')));
+  const tray=rooms.springBanquet.tray;
+  tray.style.setProperty('--columns',5);
+  tray.replaceChildren(...blossoms.map(([name],i)=>{
+    const li=node('li','');
+    li.style.cssText='text-align:center;font-size:14px;white-space:nowrap';
+    li.innerHTML='<div style="width:30px;margin:auto;opacity:'+(flowers.has(name)?1:.35)+'">'+blossomArt(i)+'</div>'+name;
+    return li;
+  }));
+}
+function renderCakeBill(){
+  for(const tab of orderTabs.children)tab.setAttribute('aria-pressed',String(tab===cakeTab));
+  orderBody.replaceChildren(node('h3',cakeName));
+  if(made.has(cakeName)){
+    orderBody.append(node('p',cakeShape+'花糕 · '+(delivered.has(cakeName)?'已送上春宴':'花纹初现，正好上席。')));
+    if(!delivered.has(cakeName))action(orderBody,'送上春宴',()=>{delivered.add(cakeName);refreshTasks()});
+  }
+  orderBody.append(node('p','采齐五色花，捣花拌粉，入木模压出一枚花糕。'));
+  const strip=node('div','');
+  strip.style.cssText='display:flex;text-align:center;gap:4px;margin:14px 0';
+  blossoms.forEach(([name,,,hint],i)=>{
+    const item=node('div','');
+    item.style.flex='1';
+    item.innerHTML=blossomArt(i)+name+'<br><small>'+(flowers.has(name)?'已采':hint)+'</small>';
+    strip.append(item);
+  });
+  orderBody.append(strip);
+  if(currentRoom!=='springBanquet'||roomView!=='main')orderBody.append(node('p','请到春宴雅集的庭中采花制糕。'));
+  else if(flowers.size<blossoms.length)action(orderBody,'回庭中采花',()=>orderDialog.close());
+  else action(orderBody,made.has(cakeName)?'再做一枚':'开始制糕',()=>openWeave(cakeName));
+}
 function openFanBill() {
   stopInertia();
   viewed='fan';
@@ -298,6 +378,7 @@ fanSign.className = 'fan-sign';
 fanSign.setAttribute('aria-label', '巧制竹扇');
 fanSign.textContent = '';
 for(const selector of ['.order-link','.master-talk']) document.querySelector(selector).onclick=()=>{
+  if(currentRoom==='springBanquet')return showCakeBill();
   if (currentRoom === 'bamboo') return openFanBill();
   stopInertia(); viewed=currentRoom === 'embroidery' ? 'cloth' : roomChapter();  renderBill(); orderDialog.showModal();
 };
@@ -353,7 +434,7 @@ function restoreProgress(data) {
 function writeProgress() {
   if(!scene.classList.contains('collecting')) return;
   const snapshot={version:2,seed:layoutSeed,room:currentRoom,pan:panRatio,stamps,teaPass,
-    leafImage,found:[...allItems.values()].filter(i=>i.found()).map(i=>i.name),made:[...made],
+    flowers:[...flowers],cakeShape,leafImage,found:[...allItems.values()].filter(i=>i.found()).map(i=>i.name),made:[...made],
     delivered:[...delivered],returned:[...returned]};
   try {localStorage.setItem(saveKey,JSON.stringify(snapshot))} catch(error){console.warn('无法保存游戏进度',error)}
 }

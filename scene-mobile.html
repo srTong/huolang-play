@@ -363,6 +363,9 @@
       box-shadow: 0 0 0 4px #f8db9666, 0 0 15px 5px #ffda89aa;
       pointer-events: none;
     }
+    .porcelain-scroll.spring-rock {
+      left:96.2%; top:60.5%; width:5%; height:12%;
+    }
     .porcelain-scroll.kiln-rock {
       left:66.4%; top:44.5%; width:4.6%; height:15%;
     }
@@ -767,6 +770,7 @@
       street: { name: '临溪街', spots: [[.21,.83],[.35,.69],[.49,.82],[.63,.73],[.77,.58],[.92,.84]] },
       courtyard: { name: '庭院', image: 'assets/scenes/庭院改-扩展加小女孩.png', focus: .32, spots: [[.08,.64],[.22,.65],[.43,.70],[.53,.84],[.76,.72],[.87,.65]] },
       tea: { name: '茶铺', image: 'assets/scenes/茶铺改-茶字灯笼.png', focus: .42, spots: [[.159,.808],[.614,.897],[.37,.795],[.241,.856],[.77,.508],[.415,.825]] },
+      springBanquet: { name: '春宴雅集', image: 'assets/scenes/春庭院-春宴拼合去字版.png', focus: .70, pin: [5705/6946, 548/1684] },
       porcelain: { name: '青白瓷坊', image: 'assets/scenes/瓷器铺面-修改版.png', focus: .51, pin: [4952/6946, 887/1684] },
       bookshop: { name: '书坊', image: 'assets/scenes/书房2-棋手与文士.png', focus: .205, pin: [.337,.466], spots: [[.12,.81],[.32,.82],[.46,.64],[.57,.75],[.72,.65],[.94,.84]] },
       embroidery: { name: '绣坊', image: 'assets/scenes/织布作坊-矮篱笆.png', focus: .49, pin: [.762,.495], spots: [[.15,.78],[.30,.74],[.43,.87],[.57,.85],[.71,.80],[.92,.87]] },
@@ -933,6 +937,13 @@
       for (const room of Object.values(rooms)) {
         if (room.tray) room.tray.style.setProperty('--columns', Math.max(1,room.tray.children.length));
       }
+      const springRock = document.createElement('button');
+      springRock.type = 'button';
+      springRock.className = 'porcelain-scroll spring-rock';
+      springRock.setAttribute('aria-label','从山石进入郊游扑蝶');
+      springRock.onclick = () => changeRoomView('outing');
+      rooms.springBanquet.layer.append(springRock);
+
       const scrollDoor = document.createElement('button');
       scrollDoor.type = 'button';
       scrollDoor.className = 'porcelain-scroll';
@@ -1099,10 +1110,10 @@
     kilnRock.onclick = () => changeRoomView('kiln');
     courtyardItems.append(storageDoor, kilnRock);
     const yardViews = new Set(['storage', 'kiln']);
-    const detailImages = {kiln:'assets/scenes/烧窑-修改版.png', storage:'assets/scenes/瓷器仓储-修改版.png', porcelainYard:'assets/scenes/瓷器院落-修改版.png', interior:'assets/scenes/竹院2-淡彩版.png', farSide:'assets/scenes/竹院3-淡彩版.png'};
-    const detailFocus = {kiln:.395, storage:.5, porcelainYard:.52, interior:.28, farSide:.38};
+    const detailImages = {outing:'assets/scenes/郊游-扑蝶草地过渡版.png', kiln:'assets/scenes/烧窑-修改版.png', storage:'assets/scenes/瓷器仓储-修改版.png', porcelainYard:'assets/scenes/瓷器院落-修改版.png', interior:'assets/scenes/竹院2-淡彩版.png', farSide:'assets/scenes/竹院3-淡彩版.png'};
+    const detailFocus = {outing:.71, kiln:.395, storage:.5, porcelainYard:.52, interior:.28, farSide:.38};
     async function changeRoomView(destination) {
-      if (changingRoom || !['bamboo','porcelain'].includes(currentRoom) || destination === roomView) return;
+      if (changingRoom || !['bamboo','porcelain','springBanquet'].includes(currentRoom) || destination === roomView) return;
       changingRoom = true;
       back.disabled = true;
       stopInertia();
@@ -1117,12 +1128,12 @@
         const previous = image.cloneNode();
         previous.alt = '';
         previous.style.zIndex = '8';
-        const origins = {kiln:'66.4% 44.5%', storage:'83.8% 65.5%', porcelainYard:'44.1% 42%'};
+        const origins = {outing:'96.2% 60.5%', kiln:'66.4% 44.5%', storage:'83.8% 65.5%', porcelainYard:'44.1% 42%'};
         previous.style.transformOrigin = entering ? (origins[destination] ?? '79% 46%') : '50% 50%';
         image.after(previous);
         if (entering) viewPositions.set(roomView, courtyardPanRatio);
         image.src = next.src;
-        image.alt = next.alt = {main:rooms[currentRoom].name, kiln:'烧窑', storage:'瓷器仓储', porcelainYard:'青白瓷坊院落', interior:'竹作工坊内屋', farSide:'竹院另一侧'}[destination];
+        image.alt = next.alt = {main:rooms[currentRoom].name, kiln:'烧窑', storage:'瓷器仓储', porcelainYard:'青白瓷坊院落', interior:'竹作工坊内屋', farSide:'竹院另一侧', outing:'郊游扑蝶'}[destination];
         await image.decode();
         const focus = detailFocus[destination] ?? rooms[currentRoom].focus;
         const savedPan = viewPositions.get(destination);
@@ -1439,6 +1450,7 @@
       }
     });
   </script>
+  <script src="spring-flowers.js"></script>
   <script src="main-orders.js"></script>
 </body>
 </html>
