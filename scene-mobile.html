@@ -7,29 +7,8 @@
   <title>南宋市井行</title>
   <link rel="preload" as="image" href="assets/cutouts/02-cart.webp">
   <link rel="preload" as="image" href="assets/animations/willow-gale-steady-right-rise-fall-24f.gif">
-  <link rel="preload" as="image" href="assets/cutouts/16-bamboo-basket.webp">
-  <link rel="preload" as="image" href="assets/cutouts/02-cart-small-drum-full-strap.webp">
-  <link rel="preload" as="image" href="assets/cutouts/04-windmill.webp">
-  <link rel="preload" as="image" href="assets/cutouts/06-lantern.webp">
-  <link rel="preload" as="image" href="assets/cutouts/wooden-comb-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/sachet-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/colored-thread-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/bronze-bell-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/kite-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/tea-caddy-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/folded-oil-paper-umbrella.webp">
-  <link rel="preload" as="image" href="assets/cutouts/round-fan-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/tea-leaves-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/colored-beads-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/bamboo-dragonfly-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/lotus-lantern-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/short-candle-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/brush-generated.webp">
-  <link rel="preload" as="image" href="assets/cutouts/xuan-paper-generated.webp">
-  <link rel="preload" as="image" href="assets/scenes/纯背景-右侧扩展-v2-衔接修正版.png">
-  <link rel="preload" as="image" href="assets/scenes/庭院改-扩展加小女孩.png">
+  <link rel="preload" as="image" href="assets/scenes/纯背景-右侧扩展-v2-衔接修正版.webp" fetchpriority="high">
   <link rel="preload" as="font" href="assets/MaShanZheng-Regular.ttf" type="font/ttf" crossorigin>
-  <link rel="preload" as="image" href="assets/scenes/茶铺改-茶字灯笼.png">
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     .scene { -webkit-user-select: none; user-select: none; }
@@ -42,7 +21,7 @@
     .scene { position: relative; width: min(100%, 600px); aspect-ratio: 1488 / 2640; overflow: hidden; background: #ded9c9; }
     .camera { position: absolute; inset: 0; transform-origin: 0 0; transform: translate3d(0, 0, 0); will-change: transform; backface-visibility: hidden; transition: transform 2s ease-in-out; }
     .camera::after { content: ""; position: absolute; pointer-events: none; }
-    .camera::after { z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684; background: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版.png') center / 100% 100% no-repeat; }
+    .camera::after { z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684; background: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版.webp') center / 100% 100% no-repeat; }
     @media (max-width: 600px) and (orientation: portrait) {
       html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       .scene {
@@ -467,7 +446,7 @@
 <body>
   <audio id="opening-audio" src="assets/audio/peddler-and-rattle.mp3" preload="auto" loop></audio>
   <audio id="wind-audio" src="assets/audio/soundreality-wind-blowing-457954.mp3" preload="auto" loop></audio>
-  <audio id="background-music" src="assets/audio/nastelbom-asian-asian-china-chinese-music-501705.mp3" preload="auto" loop></audio>
+  <audio id="background-music" src="assets/audio/nastelbom-asian-asian-china-chinese-music-501705.mp3" preload="none" loop></audio>
   <main class="scene" aria-label="南宋市井行动态开始界面">
     <div class="camera">
     <button class="tea-hitbox house-hitbox" type="button" aria-label="查看茶铺"></button>
@@ -482,21 +461,21 @@
     <img class="layer cart" src="assets/animations/cart-goods-sway-hd-mobile.gif" alt="">
     <button class="master-talk ledger-close" type="button">问货单</button>
     <div class="master-rack"></div>
-    <img class="cart-lantern" src="assets/cutouts/bamboo-paper-lantern.svg" hidden alt="挂在货担上的手作纸灯">
+    <img class="cart-lantern" data-src="assets/cutouts/bamboo-paper-lantern.svg" hidden alt="挂在货担上的手作纸灯">
     <img class="layer child-green" src="assets/animations/child-green-wave-nod-defringed-v2.gif" alt="">
     <img class="layer child-lightgreen" src="assets/animations/child-lightgreen-drawn-jump-mobile-v4-hd.gif" alt="">
     <img class="layer child-back" src="assets/animations/child-back-clap-breeze-transparent.gif" alt="">
     <img class="layer child-purple" src="assets/animations/child-purple-wave-drawn-mobile.gif" alt="">
     <button class="start" type="button" aria-label="点击开始"><img src="assets/animations/start-button-breathe-glow-terracotta.gif" alt=""></button>
     </div>
-    <img class="tea-shop" src="assets/scenes/茶铺改-茶字灯笼.png" alt="茶铺">
+    <img class="tea-shop" alt="茶铺">
     <div class="tea-people">
       <button class="person-hotspot tea-waiter" style="left:49%;top:68%;width:9%;height:29%" type="button" aria-label="与店小二交谈"></button>
       <button class="person-hotspot tea-brewer" style="left:6.5%;top:69%;width:11%;height:20%" type="button" aria-label="与煮茶人交谈"></button>
     </div>
-    <img class="courtyard" src="assets/scenes/庭院改-扩展加小女孩.png" alt="完整庭院">
+    <img class="courtyard" alt="完整庭院">
     <div class="courtyard-items" aria-label="庭院中的人物与货物">
-      <button class="hidden-good frame-good" data-street-item="灯架" type="button" aria-label="收集灯架"><img src="assets/cutouts/bamboo-paper-lantern.svg#frame" alt=""></button>
+      <button class="hidden-good frame-good" data-street-item="灯架" type="button" aria-label="收集灯架"><img data-src="assets/cutouts/bamboo-paper-lantern.svg#frame" alt=""></button>
       <button class="person-hotspot" data-person="mother" style="left:60.5%;top:49%;width:8%;height:36%" type="button" aria-label="与夫人交谈"></button>
       <button class="person-hotspot" data-person="red" style="left:33.5%;top:56%;width:8%;height:26%" type="button" aria-label="与红衣孩子交谈"></button>
       <button class="person-hotspot" data-person="green" style="left:26%;top:52%;width:6.5%;height:25%" type="button" aria-label="与绿衣孩子交谈"></button>
@@ -547,39 +526,39 @@
     <section class="collection-panel" aria-labelledby="collection-heading" hidden>
     <h2 class="collection-heading" id="collection-heading">收集被吹散的货物</h2>
     <ul class="collection-tray" data-inventory="courtyard" aria-label="庭院待收集物品">
-      <li class="collection-slot"><img src="assets/cutouts/round-fan-generated.webp" alt="团扇"></li>
-      <li class="collection-slot"><img src="assets/cutouts/brush-generated.webp" alt="毛笔"></li>
-      <li class="collection-slot" data-material="paper"><img src="assets/cutouts/xuan-paper-generated.webp" alt="宣纸"></li>
-      <li class="collection-slot"><img src="assets/cutouts/bamboo-dragonfly-generated.webp" alt="竹蜻蜓"></li>
-      <li class="collection-slot"><img src="assets/cutouts/wooden-comb-generated.webp" alt="木梳"></li>
-      <li class="collection-slot"><img src="assets/cutouts/bronze-bell-generated.webp" alt="小铜铃"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/round-fan-generated.webp" alt="团扇"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/brush-generated.webp" alt="毛笔"></li>
+      <li class="collection-slot" data-material="paper"><img data-src="assets/cutouts/xuan-paper-generated.webp" alt="宣纸"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/bamboo-dragonfly-generated.webp" alt="竹蜻蜓"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/wooden-comb-generated.webp" alt="木梳"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/bronze-bell-generated.webp" alt="小铜铃"></li>
     </ul>
     <ul class="collection-tray" data-inventory="tea" aria-label="茶铺待收集物品" hidden>
-      <li class="collection-slot"><img src="assets/cutouts/tea-leaves-generated.webp" alt="茶叶"></li>
-      <li class="collection-slot"><img src="assets/cutouts/lotus-lantern-generated.webp" alt="荷花灯"></li>
-      <li class="collection-slot"><img src="assets/cutouts/tea-caddy-generated.webp" alt="茶叶罐"></li>
-      <li class="collection-slot"><img src="assets/cutouts/sachet-generated.webp" alt="香囊"></li>
-      <li class="collection-slot"><img src="assets/cutouts/abacus-generated.webp" alt="算盘"></li>
-      <li class="collection-slot"><img src="assets/cutouts/palm-fan-generated.webp" alt="蒲扇"></li>
-      <li class="collection-slot"><img src="assets/cutouts/03-rattle-drum.webp" alt="拨浪鼓"></li>
-      <li class="collection-slot"><img src="assets/cutouts/toy-sword.webp" alt="木剑"></li>
-      <li class="collection-slot"><img src="assets/cutouts/toy-saber.webp" alt="木刀"></li>
-      <li class="collection-slot"><img src="assets/cutouts/marionette.webp" alt="木偶" data-puppet-body></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/colored-thread-generated.webp" alt="提线"></li>
-      <li class="collection-slot"><img src="assets/cutouts/15-hat.webp" alt="帽子"></li>
-      <li class="collection-slot"><img src="assets/cutouts/scarf.webp" alt="围巾"></li>
-      <li class="collection-slot"><img src="assets/cutouts/cloth-bag.webp" alt="布兜"></li>
-      <li class="collection-slot"><img src="assets/cutouts/mask.webp" alt="面具"></li>
-      <li class="collection-slot"><img src="assets/cutouts/roly-poly.webp" alt="不倒翁"></li>
-      <li class="collection-slot"><img src="assets/cutouts/lunch-carrier.webp" alt="食盒"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/umbrella-ribs.webp" alt="伞骨"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/oiled-paper.webp" alt="油纸"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/bamboo-strips.webp" alt="竹篾"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/hemp-twine.webp" alt="麻绳"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/clay.webp" alt="胶泥"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/red-pigment.webp" alt="朱砂颜料"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/sticky-rice.webp" alt="糯米"></li>
-      <li class="collection-slot" data-ingredient><img src="assets/cutouts/starter.webp" alt="酒曲"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/tea-leaves-generated.webp" alt="茶叶"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/lotus-lantern-generated.webp" alt="荷花灯"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/tea-caddy-generated.webp" alt="茶叶罐"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/sachet-generated.webp" alt="香囊"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/abacus-generated.webp" alt="算盘"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/palm-fan-generated.webp" alt="蒲扇"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/03-rattle-drum.webp" alt="拨浪鼓"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/toy-sword.webp" alt="木剑"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/toy-saber.webp" alt="木刀"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/marionette.webp" alt="木偶" data-puppet-body></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/colored-thread-generated.webp" alt="提线"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/15-hat.webp" alt="帽子"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/scarf.webp" alt="围巾"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/cloth-bag.webp" alt="布兜"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/mask.webp" alt="面具"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/roly-poly.webp" alt="不倒翁"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/lunch-carrier.webp" alt="食盒"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/umbrella-ribs.webp" alt="伞骨"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/oiled-paper.webp" alt="油纸"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/bamboo-strips.webp" alt="竹篾"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/hemp-twine.webp" alt="麻绳"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/clay.webp" alt="胶泥"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/red-pigment.webp" alt="朱砂颜料"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/sticky-rice.webp" alt="糯米"></li>
+      <li class="collection-slot" data-ingredient><img data-src="assets/cutouts/starter.webp" alt="酒曲"></li>
     </ul>
     </section>
     <nav class="dispatch" aria-label="游玩菜单" hidden>
@@ -1332,8 +1311,46 @@
         if (!scene.classList.contains('started')) document.addEventListener('click', retryOpeningAudio, true);
       });
     }
+    function loadGoods() {
+      // Street slots are detached from the tray but still supply images for orders.
+      const images = new Set(document.querySelectorAll('img[data-src]'));
+      for (const entry of entries) images.add(entry.slot.querySelector('img'));
+      for (const image of images) {
+        if (!image.dataset.src) continue;
+        image.src = image.dataset.src;
+        delete image.dataset.src;
+      }
+    }
+    if (saved) loadGoods();
     start.addEventListener('click', () => {
       document.removeEventListener('click', retryOpeningAudio, true);
+      const goods = [
+        ['16-bamboo-basket.webp', '39%', '5%', '15%', '2.4s', '0s', '-12deg', '182deg'],
+        ['02-cart-small-drum-full-strap.webp', '45%', '18%', '14%', '2.4s', '0.08s', '-10deg', '235deg'],
+        ['04-windmill.webp', '37%', '3%', '14%', '2.4s', '0.16s', '-15deg', '309deg'],
+        ['06-lantern.webp', '42%', '10%', '13%', '2.4s', '0.24s', '-10deg', '235deg'],
+        ['wooden-comb-generated.webp', '42%', '12%', '10%', '2.4s', '0.1s', '-15deg', '220deg'],
+        ['sachet-generated.webp', '46%', '16%', '11%', '2.6s', '0.2s', '10deg', '-200deg'],
+        ['colored-thread-generated.webp', '39%', '8%', '10%', '2.5s', '0.3s', '-10deg', '250deg'],
+        ['bronze-bell-generated.webp', '48%', '20%', '9%', '2.3s', '0.15s', '15deg', '200deg'],
+        ['kite-generated.webp', '35%', '3%', '17%', '2.7s', '0.25s', '-20deg', '160deg'],
+        ['tea-caddy-generated.webp', '44%', '14%', '10%', '2.5s', '0.35s', '5deg', '-180deg'],
+        ['folded-oil-paper-umbrella.webp', '40%', '6%', '16%', '2.6s', '0.05s', '-15deg', '210deg'],
+        ['round-fan-generated.webp', '37%', '4%', '12%', '2.5s', '0.12s', '-15deg', '210deg'],
+        ['tea-leaves-generated.webp', '43%', '8%', '10%', '2.4s', '0.22s', '10deg', '-200deg'],
+        ['colored-beads-generated.webp', '46%', '16%', '10%', '2.5s', '0.32s', '-10deg', '230deg'],
+        ['bamboo-dragonfly-generated.webp', '36%', '3%', '12%', '2.6s', '0.08s', '15deg', '250deg'],
+        ['lotus-lantern-generated.webp', '40%', '10%', '12%', '2.7s', '0.28s', '-10deg', '180deg'],
+        ['short-candle-generated.webp', '47%', '18%', '9%', '2.3s', '0.18s', '10deg', '-210deg'],
+        ['brush-generated.webp', '42%', '7%', '12%', '2.5s', '0.38s', '-20deg', '240deg'],
+        ['xuan-paper-generated.webp', '38%', '5%', '13%', '2.6s', '0.14s', '15deg', '-200deg']
+      ];
+      // Warm up the flying goods during the cart animation.
+      for (const [file] of goods) {
+        const image = new Image();
+        image.src = `assets/cutouts/${file}`;
+      }
+      loadGoods();
       openingAudio.pause();
       windAudio.currentTime = 0;
       windAudio.play().catch(error => console.warn('大风音效播放失败', error));
@@ -1362,27 +1379,6 @@
             {
               document.querySelector('.scene').classList.add('pan-right');
               window.setTimeout(() => {
-                const goods = [
-                  ['16-bamboo-basket.webp', '39%', '5%', '15%', '2.4s', '0s', '-12deg', '182deg'],
-                  ['02-cart-small-drum-full-strap.webp', '45%', '18%', '14%', '2.4s', '0.08s', '-10deg', '235deg'],
-                  ['04-windmill.webp', '37%', '3%', '14%', '2.4s', '0.16s', '-15deg', '309deg'],
-                  ['06-lantern.webp', '42%', '10%', '13%', '2.4s', '0.24s', '-10deg', '235deg'],
-                  ['wooden-comb-generated.webp', '42%', '12%', '10%', '2.4s', '0.1s', '-15deg', '220deg'],
-                  ['sachet-generated.webp', '46%', '16%', '11%', '2.6s', '0.2s', '10deg', '-200deg'],
-                  ['colored-thread-generated.webp', '39%', '8%', '10%', '2.5s', '0.3s', '-10deg', '250deg'],
-                  ['bronze-bell-generated.webp', '48%', '20%', '9%', '2.3s', '0.15s', '15deg', '200deg'],
-                  ['kite-generated.webp', '35%', '3%', '17%', '2.7s', '0.25s', '-20deg', '160deg'],
-                  ['tea-caddy-generated.webp', '44%', '14%', '10%', '2.5s', '0.35s', '5deg', '-180deg'],
-                  ['folded-oil-paper-umbrella.webp', '40%', '6%', '16%', '2.6s', '0.05s', '-15deg', '210deg'],
-                  ['round-fan-generated.webp', '37%', '4%', '12%', '2.5s', '0.12s', '-15deg', '210deg'],
-                  ['tea-leaves-generated.webp', '43%', '8%', '10%', '2.4s', '0.22s', '10deg', '-200deg'],
-                  ['colored-beads-generated.webp', '46%', '16%', '10%', '2.5s', '0.32s', '-10deg', '230deg'],
-                  ['bamboo-dragonfly-generated.webp', '36%', '3%', '12%', '2.6s', '0.08s', '15deg', '250deg'],
-                  ['lotus-lantern-generated.webp', '40%', '10%', '12%', '2.7s', '0.28s', '-10deg', '180deg'],
-                  ['short-candle-generated.webp', '47%', '18%', '9%', '2.3s', '0.18s', '10deg', '-210deg'],
-                  ['brush-generated.webp', '42%', '7%', '12%', '2.5s', '0.38s', '-20deg', '240deg'],
-                  ['xuan-paper-generated.webp', '38%', '5%', '13%', '2.6s', '0.14s', '15deg', '-200deg']
-                ];
                 const dust = document.createElement('span');
                 dust.className = 'cart-dust';
                 nextCart.after(dust);
