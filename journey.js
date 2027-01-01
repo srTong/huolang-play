@@ -35,6 +35,7 @@ const journey=(()=>{
   }
   function close(){document.querySelectorAll('dialog[open]').forEach(d=>d.close())}
   function sheet(title){
+    panel.classList.remove('tasks','more');
     stopInertia();panel.replaceChildren();
     const head=create(panel,'header');
     create(head,'h2',title);btn(head,'合上',()=>panel.close());
@@ -83,6 +84,16 @@ const journey=(()=>{
     create(p,'p','遗落地点 · '+place);
     btn(p,'前往'+place,()=>go(key));
     btn(p,'查看线索',e=>e.currentTarget.replaceWith(node('p',hint)));
+    const [, ,x,y]=placements[n],clue='方位 · '+place+'画面'+(x<.34?'左':x>.66?'右':'中')+(y<.34?'上部':y>.66?'下部':'部')+'，从左约 '+Math.round(x*100)+'%，从上约 '+Math.round(y*100)+'%。';
+    data.clues??=[];
+    if(data.clues.includes(n))create(p,'p',clue);
+    else if(!has(n)){
+      const buy=btn(p,'解锁方位 · 1 文',()=>{
+        if(data.clues.includes(n)||!api.spend('寻物线索 · '+n,1))return;
+        data.clues.push(n);refreshTasks();buy.replaceWith(node('p',clue));
+      });
+      buy.disabled=api.balance()<1;
+    }
     api.hint?.(p,n,key);
   }
   function cards(parent,names){
@@ -94,8 +105,17 @@ const journey=(()=>{
       create(b,'small',done?'已还':found?toy?'✓ 随套装':'✓ 待归还':placements[n]?rooms[placements[n][1]].name:'待制作',done?'seal':'');
     }
   }
+  function updateScrollHint(){
+    panel.classList.toggle('more',panel.classList.contains('tasks') &&
+      panel.scrollHeight-panel.clientHeight-panel.scrollTop>3);
+  }
+  panel.addEventListener('scroll',updateScrollHint);
+  const taskResize=new ResizeObserver(updateScrollHint);
+  taskResize.observe(panel);
   function tasksPage(tab=level()===finalChapter?'总账':'主线'){
     const i=level(),c=chapters[i],p=sheet(tab==='总账'?'临溪镇寻物总账':chapterName(i));
+    p.classList.add('tasks');
+    requestAnimationFrame(updateScrollHint);
     const nav=create(p,'nav');
     for(const t of ['主线','总账','货单'])btn(nav,t,()=>tasksPage(t),t===tab?'active':'');
     if(tab==='总账'){
@@ -136,18 +156,19 @@ const journey=(()=>{
       chapters.forEach((ch,index)=>{
         entry(ch.title,ch.workshop==='fan'?'巧制竹扇':(ticketNames[ch.product]||ch.product),ch.product,()=>bill(index));
         if(chapterEntrances[index]==='embroidery')
-          entry(ch.title,'古法织布','双色布',()=>bill('cloth'));
+          entry('番外','古法织布','双色布',()=>bill('cloth'));
         if(chapterEntrances[index]==='tea')
           entry(ch.title,'一叶留青','茶叶拓笺',()=>{close();openWeave('茶叶拓笺')});
       });
       return;
     }
     create(p,'h3',completedChapters.has(c.product)?'本章委托已完成':'陆阿翁的委托');
-    create(p,'p','一、归还散货　'+count(i)+'/'+c.quota+(i===finalChapter?' · 全镇总账':c.quota===c.loose.length?' · 全部归还':' · 任意即可'));
+    create(p,'p','主线归还　'+count(i)+'/'+c.quota+(i===finalChapter?' · 全镇总账':c.quota===c.loose.length?' · 全部归还':' · 任意即可'));
+    if(i<finalChapter)create(p,'p','本章达标即可前行。第七章须归还全镇 '+campaignGoods.length+' 件散货，可在总账查看遗漏。','questTip');
     cards(p,c.loose);
-    if(count(i)>=c.quota&&c.loose.some(n=>!returned.has(n)))create(p,'p','尚有散货遗落，可稍后寻回');
+    if(count(i)>=c.quota&&c.loose.some(n=>!returned.has(n)))create(p,'p','剩余散货可稍后补齐，终章需全部归还');
     if(pendingLoose().length||pendingProduct())btn(p,'去找货郎',vendor,'active');
-    create(p,'h3','二、制作并交付'+c.product+(delivered.has(c.product)?' · 已交':''));
+    create(p,'h3','制作并交付'+c.product+(delivered.has(c.product)?' · 已交':''));
     if(i===1)create(p,'p','面具与提线木偶用于童玩套装，交付套装后自动计入归还进度。');
     for(const [name,parts] of c.steps){
       create(p,'p',parts.map(n=>n+(has(n)?'✓':'')).join(' ＋ ')+' → '+name+(made.has(name)?' ✓':''));
@@ -178,33 +199,141 @@ const journey=(()=>{
     if(currentRoom==='street'||changingRoom)return;
     data.positions[roomView==='main'?currentRoom:roomView]=roomAnchor;
   }
+  // Keep independent milestones so an early visit still counts after a reload.
+  const lesson=data.lesson??={swiped:data.guide>=2,bag:data.guide>=3,order:data.guide>=3,skipped:data.guide===4};
+  const seen=n=>has(n)||returned.has(n);
+  function teaching(){
+    if(lesson.skipped||completedChapters.has('纸灯'))return null;
+    const first=chapters[0],enough=first.loose.filter(seen).length>=first.quota;
+    const paper=made.has('纸灯')||delivered.has('纸灯');
+    const find=(item,text)=>({item,key:placements[item][1],text,label:'寻找'+item});
+    if(!enough&&!seen('小铜铃')&&!paper)return find('小铜铃','咦，石板路上似乎有件东西。');
+    if(!lesson.swiped&&!enough&&!paper)return {key:'street',label:'左右滑动',text:'沿街走走，瞧瞧还有什么遗落之物。',swipe:true};
+    if(!enough&&!seen('蒲扇')&&!paper)return find('蒲扇','这把蒲扇，也像是陆阿翁的。');
+    if(!lesson.bag&&!paper)return {label:'打开行囊',text:'寻回的物件，都收在行囊里了。',control:'.open-ledger'};
+    if(!lesson.order&&!paper)return {label:'查看货单',text:'老汉的货单上，还缺一盏纸灯。',control:'.order-link',run:()=>bill(0)};
+    if(!paper){
+      if(!has('灯架'))return find('灯架','糊灯先得有个架子。沿街找找灯架吧。');
+      if(!has('宣纸'))return find('宣纸',currentRoom==='bookshop'?'瞧瞧书桌旁，有没有一张宣纸？':'听说书坊里有糊灯用的宣纸。');
+      return {key:'bookshop',label:'制作纸灯',text:'灯架已备，覆上宣纸便成了。',run:()=>go('bookshop',()=>bill(0))};
+    }
+    if(!enough){
+      const item=['毛笔','荷花灯','蒲扇','小铜铃'].find(n=>!seen(n));
+      return find(item,'还差'+(first.quota-first.loose.filter(seen).length)+'件散货，找找'+item+'吧。');
+    }
+    return {key:'street',label:'找陆阿翁交付',text:'快将寻回的物件送还陆阿翁吧。',run:vendor};
+  }
+  function markLesson(key){
+    if(lesson[key]||lesson.skipped||completedChapters.has('纸灯'))return;
+    lesson[key]=true;update();saveProgress();
+  }
+  const visits=new MutationObserver(()=>{
+    if(ledger.open)markLesson('bag');
+    if($('.long-order').open)markLesson('order');
+  });
+  for(const el of [ledger,$('.long-order')])visits.observe(el,{attributes:true,attributeFilter:['open']});
+  let highlighted;
   function tutorial(){
     guide.hidden=true;
-    const bell=allItems.get('小铜铃').pickup,book=rooms.bookshop.marker;
-    bell.classList.remove('glint');book.classList.remove('glint');
-    if(scene.classList.contains('night')||data.guide>=4||!scene.classList.contains('collecting'))return;
-    if(has('灯架')&&has('宣纸'))data.guide=3;
-    if(made.has('纸灯')){data.guide=4;return}
-    if(currentRoom==='bookshop'&&data.guide===2)data.guide=2.5;
-    if(data.guide===2.5||currentRoom!=='street'&&data.guide!==3)return;
+    highlighted?.classList.remove('glint');
+    highlighted=null;
+    if(scene.classList.contains('night')||!scene.classList.contains('collecting'))return;
+    const t=teaching();
+    if(!t)return;
     guide.replaceChildren();guide.hidden=false;
-    const texts=['咦，石板路上似乎有件东西。','左右滑动，沿街寻物。','书坊里似乎也有散落的货物。','材料已齐，可以去书坊糊灯了。'];
-    create(guide,'span',texts[data.guide]);
-    if(data.guide===0){bell.classList.add('glint');guide.classList.add('firstStep')}else guide.classList.remove('firstStep');
-    if(data.guide===1)create(guide,'b','☜　☞','swipe');
-    if(data.guide===2){book.classList.add('glint');btn(guide,'进书坊',()=>go('bookshop'))}
-    const finish=()=>{data.guide=4;tutorial();saveProgress()};
-    if(data.guide===3)btn(guide,'前往制作',()=>{finish();go('bookshop',()=>bill(0))});
-    btn(guide,data.guide===3?'稍后再说':'跳过引导',finish);
+    create(guide,'span',t.text);
+    const away=t.key&&(currentRoom!==t.key||roomView!=='main');
+    if(away){
+      btn(guide,'前往'+rooms[t.key].name,()=>go(t.key));
+      if(currentRoom==='street')highlighted=rooms[t.key].marker;
+    }else if(t.swipe)create(guide,'b','☜　☞','swipe');
+    else if(t.control)highlighted=$(t.control);
+    else if(['小铜铃','蒲扇'].includes(t.item))highlighted=allItems.get(t.item)?.pickup;
+    else if(t.run)btn(guide,t.label,t.run);
+    highlighted?.classList.add('glint');
+    btn(guide,'跳过引导',()=>markLesson('skipped'),'skipLesson');
+  }
+  const tracker=create(scene,'aside','','questTracker');
+  tracker.setAttribute('aria-label','迷你任务卷轴');
+  new ResizeObserver(([entry])=>{
+    tracker.style.setProperty('--trayHeight',entry.target.offsetHeight+'px');
+  }).observe($('.collection-panel'));
+  tracker.addEventListener('pointerdown',event=>event.stopPropagation());
+  const heading=create(tracker,'div','','scrollTitle');
+  const title=btn(heading,'',()=>tasksPage('主线'));
+  const toggle=btn(heading,'',()=>{
+    data.trackerFolded=!data.trackerFolded;updateTracker();saveProgress();
+  },'foldQuest');
+  const details=create(tracker,'div');
+  details.id='questDetails';details.setAttribute('aria-live','polite');
+  toggle.setAttribute('aria-controls',details.id);
+
+  function objective(){
+    const lessonStep=teaching();
+    if(lessonStep)return lessonStep;
+    const i=level(),c=chapters[i],key=chapterEntrances[i];
+    const find=item=>({item,key:placements[item]?.[1]||key,label:'寻找'+item});
+    const craft=(label,place=key)=>({key:place,label,run:()=>go(place,()=>bill(i))});
+    if(completedChapters.has(c.product))return {label:'全镇散货已归还',run:()=>tasksPage('总账')};
+    if(!delivered.has(c.product)){
+      if(c.workshop==='pottery'){
+        const s=pottery.state,missing=['瓷土','清水'].find(n=>!s.materials.includes(n));
+        if(!s.step&&missing)return find(missing);
+        return craft(['选择器形','揉泥','拉坯','刻纹','施釉','烧窑','查看成瓷','取出瓷器','带往春宴','完成插花','前往春宴','摆放瓷器'][s.step],s.step>=9?'springBanquet':key);
+      }
+      if(made.has(c.product))return c.localDelivery?craft('送花糕上春宴'):{key:'street',label:'交付'+c.product,run:vendor};
+      if(c.workshop==='fan')return craft('制作竹扇');
+      if(c.workshop==='cake'){
+        const flower=blossoms.find(([n])=>!flowers.has(n));
+        return flower?{key,item:flower[0],label:'采摘'+flower[0]}:craft('制作春宴花糕');
+      }
+      const step=c.steps.find(([name])=>!made.has(name));
+      if(step){
+        const missing=step[1].find(n=>!has(n));
+        return missing?find(missing):craft('制作'+step[0]);
+      }
+    }
+    const remaining=(i===finalChapter?campaignGoods:c.loose).filter(n=>!returned.has(n));
+    if(remaining.some(has))return {key:'street',label:'归还散货',run:vendor};
+    return remaining.length?find(remaining[0]):{label:'查看总账',run:()=>tasksPage('总账')};
+  }
+  function follow(t){
+    if(t.run)return t.run();
+    if(t.control)return $(t.control).click();
+    if(t.key&&(currentRoom!==t.key||roomView!=='main'))return go(t.key);
+    if(t.item&&placements[t.item])return detail(t.item);
+    if(t.item)return toast('在'+rooms[t.key].name+'寻找'+t.item+'，留意街坊的提示。');
+    if(t.swipe)return toast('按住街景，向左或向右滑动。');
+    tasksPage('主线');
+  }
+  function updateTracker(){
+    const i=level(),c=chapters[i],folded=!!data.trackerFolded;
+    const done=completedChapters.has(c.product),t=objective();
+    title.textContent=done?'七章已完成':chapterName(i);
+    title.setAttribute('aria-label',title.textContent+'，查看完整任务');
+    toggle.setAttribute('aria-expanded',String(!folded));
+    toggle.title=folded?'展开任务卷轴':'收起任务卷轴';
+    toggle.setAttribute('aria-label',toggle.title);
+    toggle.textContent=folded?'展':'收';
+    details.hidden=folded;details.replaceChildren();
+    const summary=btn(details,'',()=>tasksPage('主线'),'questSummary');
+    create(summary,'span',(i===finalChapter?'总账归还':'归还散货')+'　'+count(i)+'/'+c.quota);
+    for(const [name] of c.steps.length?c.steps:[[c.product]]){
+      const complete=made.has(name)||delivered.has(name)||(c.workshop==='pottery'&&pottery.state.step>=6);
+      create(summary,'span',(complete?'✓ ':'○ ')+'制作'+(name==='一泥成器'?'瓷器':name),complete?'checked':'');
+    }
+    const next=btn(details,'',()=>follow(t),'questNext');
+    create(next,'span',done?t.label:'下一步 · '+t.label);
+    const away=t.key&&(currentRoom!==t.key||roomView!=='main');
+    create(next,'small',away?'前往'+rooms[t.key].name+' →':t.item?'查看线索 →':done?'查看总账 →':t.swipe?'沿街走走':'前往 →');
   }
   function update(){
     if(!scene.classList.contains('collecting'))return;
-    tutorial();api.decorate?.();
+    tutorial();updateTracker();api.decorate?.();
   }
   function pick(n){
-    if(n==='小铜铃'&&data.guide===0)data.guide=1;
     refreshTasks();api.sound?.(n==='小铜铃'?1250:740);
-    toast('获得'+n+(chapters[0].loose.includes(n)?' · 散货 '+Math.min(3,chapters[0].loose.filter(has).length)+'/3':''));
+    toast('获得'+n+(chapters[0].loose.includes(n)?' · 散货收集 '+chapters[0].loose.filter(name=>has(name)||returned.has(name)).length+'/'+chapters[0].loose.length:''));
     api.progress?.();
   }
   const api={data,skip,opening(){
@@ -215,7 +344,13 @@ const journey=(()=>{
       refreshTasks();camera.style.transition='none';focus(allItems.get('小铜铃').pickup);saveProgress();
       setTimeout(()=>{if(currentRoom==='street'){const bg=backgroundBounds();api.directions?.('street',bg.left+panRatio*scene.clientWidth,bg.width)}},500);
     },
-    moved(){if(data.guide===1&&currentRoom==='street'){data.guide=2;tutorial();saveProgress();setTimeout(()=>{if(data.guide===2&&currentRoom==='street')focus(rooms.bookshop.marker)},380)}},
+    objective,
+    restartGuide(){Object.assign(lesson,{skipped:false,swiped:false,bag:false,order:false});update();saveProgress()},
+    moved(){
+      if(currentRoom!=='street'||lesson.swiped||lesson.skipped)return;
+      markLesson('swiped');
+      setTimeout(()=>{if(currentRoom==='street'&&teaching()?.item==='蒲扇')focus(allItems.get('蒲扇').pickup)},380);
+    },
     balance:()=>[...returned].filter(n=>!toyParts.includes(n)).length*3,
     craft:n=>toast(n+'制成'),handover:()=>delivery.click(),init(){},resume(){if(saved)update()},
     ui:{$,create,btn,sheet,picture,toast,close,focus,go,bill,detail,chapterName,count,panel}};

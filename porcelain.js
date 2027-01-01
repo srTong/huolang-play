@@ -9,7 +9,7 @@ function createPottery(){
   ['葫芦瓶',230,[22,19,44,49,39,28,56,77,75,58,35]]
  ];
  const patterns=['莲瓣','缠枝','水波','祥云','折枝梅'];
- const glazes=['影青','月白','天青','粉青','乳白'],colors=['#b8d5cf','#e2ece8','#9fbdb5','#a8c6af','#f1ebdd'];
+ const glazes=['影青','月白','天青','粉青','乳白','胭脂红'],colors=['#b8d5cf','#e2ece8','#9fbdb5','#a8c6af','#f1ebdd','#b44859'];
  const names=['备料','揉泥','拉坯','刻花','施釉','烧窑','赏器','入藏','取器','瓶花','赴宴','摆设'];
  const s=saved?.pottery||{step:0,materials:[],collection:[],branches:[]};
  const tab=chapterTabs[4];
@@ -107,11 +107,16 @@ function createPottery(){
  .ceramic i{display:inline-block;vertical-align:middle;width:15px;height:15px;border-radius:50%;border:1px solid #917953;margin-right:3px}
  .ceramic meter{width:76%;height:12px}
  </style><article><header><small>青白瓷坊</small><strong></strong><button>收起</button></header><p></p><canvas width="760" height="760"></canvas><small></small><meter min="0" max="100"></meter><footer></footer></article>`;
- const $=q=>dialog.querySelector(q),cv=$('canvas'),c=cv.getContext('2d');
+ const $=q=>dialog.querySelector(q),cv=$('canvas');
+ let c=cv.getContext('2d');
  c.scale(2,2);
  const imgs=blossoms.map((_,i)=>{const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(blossomArt(i).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" '));return img});
  let hand=null,phase=0,previous=0,frame,rotation=1,opening=0,review=null;
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const pieceName=item=>glazes[item.glaze]+'釉·'+forms[item.form][0];
+ for(const item of s.collection){
+  if(forms[item.form]&&item.name===glazes[item.glaze]+forms[item.form][0])item.name=pieceName(item);
+ }
  const title=()=>forms[s.form]?.[0]||'一泥成器';
  const arranging=()=>s.step===9||ready();
  const desc=()=>['从左侧竹筐取瓷土，到右侧陶轮旁舀清水。','按揉泥团，使瓷土与清水相融。','照虚线塑形。横拖收放，竖拖升降，按住轮沿减速。','选纹样，在坯身横向划刻，让纹样绕器一周。','按住落刷，随陶轮转动，缓缓上下移刷。','添柴升温，火候保持在青色区间内四秒。','左右滑动赏器，挑选这件瓷器的去处。','成器已入库，去仓储取器。',s.form<2?'盏碗已成，带去春宴摆上席吧。':'陆师傅托你带上这件瓷器，赴春宴插花。','从庭中折枝，选花后拖动花枝安排高低与疏密。','瓷器已陈设，春宴开席。','轻点庭院选位置，也可直接拖动器物。'][s.step];
@@ -205,7 +210,7 @@ function createPottery(){
  function next(n){hand=null;advance(n);controls()}
  function finish(status){
   const item=structuredClone({...s,paint:undefined,collection:undefined,display:undefined});
-  Object.assign(item,{id:String(Date.now()),name:glazes[s.glaze]+title(),status,image:snapshot(item)});
+  Object.assign(item,{id:String(Date.now()),name:pieceName(s),status,image:snapshot(item)});
   s.collection.push(item);
   finishAnimation=journey.fuse('一泥成器',undefined,item.image,patterns[item.pattern]+'纹',item.name);
   if(status==='已交付'){delivered.add('一泥成器');reset()}
@@ -226,7 +231,7 @@ function createPottery(){
     btn('修足定形',()=>next(3),true);break;
    case 3:case 4:{
     const carving=s.step===3;
-    (carving?patterns:glazes).forEach((name,i)=>{
+    (carving?patterns:journey.data.owned.includes('胭脂红釉')?glazes:glazes.slice(0,5)).forEach((name,i)=>{
      const key=carving?'pattern':'glaze';
      const b=btn(name,()=>{if(s[key]===i)return;s[key]=i;if(carving)s.carve=0;else {s.coat.fill(false);s.paint.fill(0);levels.fill(0)}controls()},s[key]===i);
      if(!carving)b.innerHTML='<i style="background:'+colors[i]+'"></i>'+name;
@@ -486,9 +491,18 @@ function createPottery(){
   }
  }
  function snapshot(o){
-  c.clearRect(0,0,380,380);c.save();c.translate(190,0);vessel(o,true,phase);c.restore();
-  const out=document.createElement('canvas');out.width=out.height=240;out.getContext('2d').drawImage(cv,0,0,240,240);
-  return out.toDataURL('image/webp',.86);
+  // The live wheel also paints file:// tools, so its pixels cannot be exported.
+  const out=document.createElement('canvas'),live=c;
+  out.width=out.height=240;
+  try{
+   c=out.getContext('2d');
+   c.scale(240/380,240/380);c.translate(190,0);
+   vessel(o,true,phase);
+   return out.toDataURL('image/webp',.86);
+  }catch(error){
+   if(error.name!=='SecurityError')throw error;
+   return 'assets/cutouts/celadon.png';
+  }finally{c=live}
  }
  let strikeTime=-Infinity;
  function flame(x,y,h,w,t){

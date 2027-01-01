@@ -504,7 +504,7 @@
     .material-cell[aria-pressed="true"] {outline:1px solid #994836;outline-offset:-2px}
     .bill-product {display:flex;align-items:center;gap:8px;margin:10px 0}
     .bill .bill-record {font-size:.88em;color:#755d42}
-    .ledger:is(.bag, .task-sheet) header {
+    .ledger:is(.long-order, .bag, .task-sheet) header {
       position: sticky; top: 0; z-index: 1;
       background: #faefd9 url('assets/bill-paper.svg');
     }
@@ -563,6 +563,7 @@
 <link rel="stylesheet" href="journey.css">
 </head>
 <body>
+  <div id="opening-load" role="status">临溪镇 · 正在开市…</div>
   <audio id="opening-audio" src="assets/audio/peddler-and-rattle.mp3" preload="auto" loop></audio>
   <audio id="wind-audio" src="assets/audio/soundreality-wind-blowing-457954.mp3" preload="none" loop></audio>
   <audio id="background-music" src="assets/audio/nastelbom-asian-asian-china-chinese-music-501705.mp3" preload="none" loop></audio>
@@ -586,7 +587,7 @@
     <img class="layer child-lightgreen" data-animation="assets/animations/child-lightgreen-drawn-jump-mobile-v4-hd.webp" alt="">
     <img class="layer child-back" data-animation="assets/animations/child-back-clap-breeze-transparent.webp" alt="">
     <img class="layer child-purple" data-animation="assets/animations/child-purple-wave-drawn-mobile.webp" alt="">
-    <button class="start" type="button" aria-label="点击开始"><img fetchpriority="high" src="assets/animations/start-button-breathe-glow-terracotta.webp" alt=""></button>
+    <button class="start" disabled type="button" aria-label="点击开始"><img fetchpriority="high" src="assets/animations/start-button-breathe-glow-terracotta.webp" alt=""></button>
     </div>
     <img class="tea-shop" alt="茶铺">
     <div class="tea-people">
@@ -617,7 +618,7 @@
         <p>铃铛滚进了巷子，蒲扇落在了街边，还有些物件被顽童拾了去。</p>
         <p>陆阿翁望着满地狼藉，连连叹气。</p>
         <p>“小友，可愿帮老汉寻回这些散落的货物？”</p>
-        <p>“先替我寻回三件散货，再去书坊糊一盏纸灯。办妥了，老汉便赠你一枚货郎印。”</p>
+        <p>“帮我找回任意三件散货，另做一盏纸灯，都交到我手里。两桩事先办哪桩都成，办齐了，老汉便赠你一枚货郎印。”</p>
         <button class="collect-start" type="button">帮陆阿翁寻物</button>
       </div>
     </section>
@@ -980,9 +981,10 @@
     }
     function refreshTasks() {
       const stamps=collectStamps();
-      refreshCampaign();
+      const entries=refreshCampaign();
       saveProgress();
-      if(stamps.length)setTimeout(()=>journey.receipt('委托已交付，获货郎印。',stamps,0),0);
+      if(stamps.length)setTimeout(()=>journey.receipt('委托已交付，获货郎印。',stamps,entries),0);
+      return entries;
     }
     function showLedger(message) {
       refreshCampaign();
@@ -1554,17 +1556,30 @@
         if (!scene.classList.contains('started')) document.addEventListener('click', retryOpeningAudio, true);
       });
     }
-    // Start secondary layers after the opening artwork has decoded.
-    function loadSecondaryLayers() {
-      for (const image of document.querySelectorAll('img[data-animation]')) {
-        image.src = image.dataset.animation;
-        delete image.dataset.animation;
+    async function prepareOpening() {
+      const cover = document.getElementById('opening-load');
+      const street = new Image();
+      street.src = document.querySelector('link[as="image"]').href;
+      const images = [street, ...document.querySelectorAll('.camera > img.layer, .start img')];
+      for (const image of images) {
+        if (image.dataset.animation) image.src = image.dataset.animation;
+      }
+      if (saved) { cover.remove(); return; }
+      try {
+        await Promise.all(images.map(image => image.decode()));
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        start.disabled = false;
+        cover.classList.add('ready');
+        setTimeout(() => cover.remove(), 350);
+      } catch {
+        cover.textContent = '开场画面加载失败';
+        const retry = document.createElement('button');
+        retry.textContent = '重新加载';
+        retry.onclick = () => location.reload();
+        cover.append(retry);
       }
     }
-    const street = new Image();
-    street.src = document.querySelector('link[as="image"]').href;
-    Promise.allSettled([street, document.querySelector('.peddler'), start.querySelector('img')]
-      .map(image => image.decode())).then(loadSecondaryLayers);
+    prepareOpening();
 
     function loadGoods() {
       // Street slots are detached from the tray but still supply images for orders.
@@ -1622,7 +1637,7 @@
       document.querySelector('.scene').classList.add('started');
       const willow = document.querySelector('.willow');
       delete willow.dataset.animation;
-      loadSecondaryLayers();
+
       willow.src = 'assets/animations/willow-gale-steady-right-rise-fall-24f.webp';
       start.disabled = true;
       {

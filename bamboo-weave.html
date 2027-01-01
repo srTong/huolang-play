@@ -87,6 +87,7 @@ palettes.forEach(([name,warp],index)=>{
   }
   tones.append(button)
 })
+const jade=workshop.own('佩挂青玉')
 let grip=0
 const gripBtn=document.querySelector('#grip'),undo=document.querySelector('#undo')
 gripBtn.onclick=()=>{grip=1-grip;ready()}
@@ -128,14 +129,14 @@ function drawHandle(){
   ctx.bezierCurveTo(-11,21,11,21,0,0)
   ctx.stroke()
   for(let i=-11;i<=11;i++){
-    ctx.strokeStyle=['#76201a','#cf4c29','#a3291b','#ed7740'][(i+11)%4]
+    ctx.strokeStyle=(jade?['#104e51','#58bba4','#238577','#bee7ba']:['#76201a','#cf4c29','#a3291b','#ed7740'])[(i+11)%4]
     ctx.lineWidth=1.5
     ctx.beginPath()
     ctx.moveTo(i*.35,45)
     ctx.quadraticCurveTo(i*.65-5,70,i+4,95+3*Math.cos(i))
     ctx.stroke()
   }
-  for(const [y,r,color] of [[30,5,'#ba873b'],[37,7,'#24594b'],[35,2,'#acd6a4'],[46,6,'#a22b18']]){
+  for(const [y,r,color] of [[30,5,'#ba873b'],[37,jade?10:7,jade?'#6ad5b3':'#24594b'],[35,2,'#acd6a4'],[46,6,jade?'#f3c066':'#a22b18']]){
     ctx.fillStyle=color
     ctx.beginPath()
     ctx.arc(0,y,r,0,Math.PI*2)
@@ -356,7 +357,7 @@ function next(){
   run(650,t=>handle=t,()=>{
     stage='done'
     ready()
-    if(embedded){workshop.collect(canvas,names[shape]+' · '+palettes[tone][0]+(grip?'青竹柄':'栗木柄'));parent.postMessage('weave-finished','*')}
+    if(embedded){workshop.collect(canvas,names[shape]+' · '+palettes[tone][0]+(grip?'青竹柄':'栗木柄')+(jade?' · 青玉扇坠':''));parent.postMessage('weave-finished','*')}
     if(!workshop.options.has('still'))canvas.animate([{scale:'.45 1'},{scale:'1 1'}],{duration:600})
   })
 }

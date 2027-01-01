@@ -53,12 +53,13 @@ function openWeave(product = '竹扇') {
   const leaf = product === '茶叶拓笺';
   const dialog = document.createElement('dialog');
   const frame = document.createElement('iframe');
-  frame.title = cake ? cakeName : leaf ? '一叶留青' : cloth ? '古法织布' : '巧制竹扇';
+  frame.title = cake ? cakeName : leaf ? '一叶留青' : cloth ? '番外 · 古法织布' : '巧制竹扇';
   frame.src = cake ? 'spring-cake.html' : leaf ? 'leaf-print.html' : cloth ? 'loom.html' : 'bamboo-weave.html';
   const options=new URLSearchParams({seed:String(layoutSeed),volume:journey.data.volume});
   if(journey.data.reduce)options.set('still','1');
   if(!journey.data.sound)options.set('mute','1');
   journey.data.owned.forEach(n=>options.append('own',n));
+  if(journey.data.worn.includes('青玉扇坠'))options.append('own','佩挂青玉');
   frame.src+='?'+options;
   frame.style.cssText = 'display:block;width:min(94vw,480px);height:min(90dvh,680px);border:0';
   dialog.style.cssText = 'padding:0;border:2px solid #86643d';
@@ -75,7 +76,7 @@ function openWeave(product = '竹扇') {
     }
     if (event.data === 'weave-close') dialog.close();
     if (cake) {
-      if(event.data?.type==='cake-finished' && ['梅花','海棠','团圆'].includes(event.data.shape)){
+      if(event.data?.type==='cake-finished' && (['梅花','海棠','团圆'].includes(event.data.shape)||event.data.shape==='六瓣雪花'&&journey.data.owned.includes('六瓣雪花模'))){
         cakeShape=event.data.shape;
         made.add(cakeName);
         refreshTasks();
@@ -112,9 +113,9 @@ function renderBill() {
   if (viewed === 'cloth') {
     const handed = delivered.has('双色布');
     for (const tab of orderTabs.children) tab.setAttribute('aria-pressed', String(tab === clothTab));
-    orderBody.replaceChildren(node('h3', '古法织布'));
+    orderBody.replaceChildren(node('h3', '番外 · 古法织布'));
     orderBody.append(node('p', handed ? '双色布 · 已交付' : made.has('双色布') ? '双色布 · 制作完成' : '选两色线，交替踩下踏板，走梭、打纬后取下双色布。'));
-    action(orderBody, made.has('双色布') ? '再织一副' : '开始织布', () => openWeave('双色布'));
+    action(orderBody, made.has('双色布') ? '再织一幅' : '开始织布', () => openWeave('双色布'));
     if (made.has('双色布') && !handed) {
       action(orderBody, '交给陆阿翁', () => {
         delivered.add('双色布');
@@ -188,19 +189,24 @@ function renderBill() {
 function requirement(index) {
   const c=chapters[index];
   const count=index===finalChapter?campaignReturns():c.loose.filter(n=>returned.has(n)).length;
-  return c.product+' · '+(delivered.has(c.product)?'已交付':made.has(c.product)?'待交付':'待制作')+'　'+(index===finalChapter?'总账':'本关')+'已归还 '+count+'/'+(index===finalChapter?campaignGoods.length:c.loose.length)+' 件'+(index===finalChapter?'':' · 需还 '+c.quota+' 件');
+  const product=c.product+' · '+(delivered.has(c.product)?'已交付':made.has(c.product)?'待交付':'待制作');
+  const scope=index===finalChapter?'全镇总账':'主线';
+  const progress=(count>=c.quota?'归还目标已达成 ':'归还 ')+Math.min(count,c.quota)+'/'+c.quota;
+  const extra=c.loose.filter(n=>!returned.has(n));
+  const optional=index!==finalChapter&&count>=c.quota&&extra.length?'（终章前待补：'+extra.join('、')+'）':'';
+  return product+'　'+scope+' · '+progress+optional;
 }
 function pendingProducts(){
   return chapters.filter(c=>!c.localDelivery&&made.has(c.product)&&!delivered.has(c.product)).map(c=>c.product);
 }
 function pendingProduct(){return pendingProducts()[0]}
-function collectStamps(){
+function collectStamps(goods=returned,products=delivered,completed=completedChapters){
   const stamps=[];
   for(const [index,chapter] of chapters.entries()){
-    if(completedChapters.has(chapter.product))continue;
-    const total=index===finalChapter?campaignReturns():chapter.loose.filter(n=>returned.has(n)).length;
-    if(!delivered.has(chapter.product)||total<chapter.quota)break;
-    completedChapters.add(chapter.product);
+    if(completed.has(chapter.product))continue;
+    const total=(index===finalChapter?campaignGoods:chapter.loose).filter(n=>goods.has(n)).length;
+    if(!products.has(chapter.product)||total<chapter.quota)break;
+    completed.add(chapter.product);
     stamps.push(index);
   }
   return stamps;
@@ -210,7 +216,6 @@ function settle(kind='all') {
   const batch=kind==='product'?[]:pendingLoose();
   const products=kind==='loose'?[]:pendingProducts();
   if(!batch.length&&!products.length)return;
-  const before=journey.balance();
   for(const product of products){
     delivered.add(product);
     if(product==='童玩套装')toyParts.forEach(n=>returned.add(n));
@@ -220,8 +225,8 @@ function settle(kind='all') {
   const stamps=collectStamps();
   for(const index of stamps)receipt+=chapters[index].title+'已完成，获一枚货郎印。';
   viewed=level();
-  refreshTasks();
-  journey.receipt(receipt,stamps,journey.balance()-before);
+  const entries=refreshTasks();
+  journey.receipt(receipt,stamps,entries);
 }
 function workThumbnail(name,fallback){
   const image=Object.values(journey.data.works[name]||{}).at(-1)?.image;
@@ -233,7 +238,7 @@ function refreshCampaign() {
   const here=rooms[currentRoom].goods;
   const gathered=here.filter(item=>item.found());
   const owed=gathered.filter(item=>pending.includes(item.name));
-  document.querySelector('.collection-heading').textContent=rooms[currentRoom].name+' · 已找到 '+gathered.length+'/'+here.length+'，待归还 '+owed.length+' 件'+(currentRoom==='springBanquet'?' · 采花 '+flowers.size+'/3':'');
+  document.querySelector('.collection-heading').textContent=rooms[currentRoom].name+' · 场景收集 '+gathered.length+'/'+here.length+'，待归还 '+owed.length+' 件'+(currentRoom==='springBanquet'?' · 采花 '+flowers.size+'/3':'');
   for(const room of Object.values(rooms)){
     for(const item of room.goods) {
       if(!item.slot) continue;
@@ -245,7 +250,7 @@ function refreshCampaign() {
     }
     room.tray?.style.setProperty('--columns',Math.max(1,room.goods.filter(i=>i.slot).length));
   }
-  journey.rewards();
+  const entries=journey.rewards();
   const coins=journey.balance();
   const balance=document.querySelector('.balance');
   const previous=Number(balance.textContent)||0;
@@ -316,9 +321,10 @@ function refreshCampaign() {
   document.querySelector('.master-talk').textContent=pending.length||pendingProduct()?'陆阿翁 · 交货':'陆阿翁';
   renderBill();
   journey.update();
+  return entries;
 }
 const chapterTabs=chapters.map((c,i)=>action(orderTabs,c.title,()=>{viewed=i;renderBill()}));
-const clothTab = action(orderTabs, '古法织布', () => {
+const clothTab = action(orderTabs, '番外 · 古法织布', () => {
   viewed = 'cloth';
   renderBill();
 });
@@ -377,7 +383,7 @@ function renderCakeBill(){
   orderBody.replaceChildren(node('h3',cakeName));
   if(!made.has(cakeName))orderBody.append(node('p',flowers.size===blossoms.length?'可制糕':'采花 '+flowers.size+' / '+blossoms.length));
   if(made.has(cakeName)){
-    orderBody.append(node('p',cakeShape+'花糕 · '+(delivered.has(cakeName)?'已送上春宴':'花纹初现，正好上席。')));
+    orderBody.append(node('p',cakeShape+' · '+cakeName+' · '+(delivered.has(cakeName)?'已送上春宴':'花纹初现，正好上席。')));
     if(!delivered.has(cakeName))action(orderBody,'送上春宴',()=>{delivered.add(cakeName);refreshTasks()});
   }
   orderBody.append(node('p','采齐梅花、杏花和桃花，捣花拌粉，入木模压出一枚花糕。'));
@@ -484,6 +490,7 @@ async function initializeCampaign(){
     }
   } else refreshTasks();
   saveProgress=writeProgress;
+  if(saved&&!saved.journey?.journal)writeProgress();
   window.addEventListener('pagehide',writeProgress);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)writeProgress()});
 }

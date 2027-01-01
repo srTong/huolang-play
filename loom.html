@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>古法织布</title>
+<title>番外 · 古法织布</title>
 <style>
 @font-face{font-family:brush;src:url(assets/MaShanZheng-Regular.woff2)}
 *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fbf6eb;color:#48311f;font:16px brush,STSong,serif}
@@ -42,7 +42,7 @@ nav button:enabled:active{transform:translateY(2px)}
 #patterns button:hover,#patterns button:focus-visible{outline:2px solid #a8392a}
 </style>
 <link rel="stylesheet" href="workshop.css"><script src="workshop.js"></script>
-<main><small>绣 坊 · 织 造 手 作</small><h1>古法织布</h1>
+<main><small>绣 坊 · 织 造 手 作</small><h1>番外 · 古法织布</h1>
 <dialog id="picker" style="width:min(94%,420px);background:#f7eedb;color:#513721;border:4px double #92714d;text-align:center" aria-label="选择织布纹样">
 选一款纹样<div id="patterns"></div><button id="back">回货单</button></dialog>
 <div id="dyes"><label>甲线 <select id="first"></select></label><label>乙线 <select id="second"></select></label></div>
@@ -307,7 +307,7 @@ function update(){
     button.disabled=locked||stage!=='pedal'
     button.classList.toggle('active',stage==='pedal'&&i===rows%2)
   })
-  work.textContent={take:'取下双色布',done:'再织一副',shuttle:rows%2?'向左走梭':'向右走梭'}[stage]||'打纬'
+  work.textContent={take:'取下双色布',done:'再织一幅',shuttle:rows%2?'向左走梭':'向右走梭'}[stage]||'打纬'
   work.disabled=locked||stage==='pedal'
   paint()
 }
@@ -517,6 +517,12 @@ pattern('快乐修狗','#dce2b1',(shape,oval)=>{
 if(workshop.own('菱花纹'))pattern('菱花锦','#38655b',(shape,oval)=>{
  for(let x=0;x<140;x+=24)for(let y=0;y<84;y+=24){
    shape('#d9b77d','M'+x+' '+y+'l12 -12 12 12 -12 12Z');oval('#923a25',x+12,y,4,4)
+ }
+})
+if(workshop.own('金桂锦'))pattern('金桂锦','#253f47',(shape,oval)=>{
+ for(let y=6;y<82;y+=24)for(let x=(y%48===6?6:18);x<140;x+=24){
+   for(const [dx,dy] of [[0,-4],[4,0],[0,4],[-4,0]])oval('#ebb95c',x+dx,y+dy,3,3)
+   oval('#fff1b0',x,y,2,2);oval('#71997a',x+7,y+7,4,2)
  }
 })
 const savedLoom=workshop.snapshot
