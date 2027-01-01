@@ -442,6 +442,7 @@ function restoreProgress(data) {
   }
   scene.classList.add('started','pan-right','collecting','collection-view','exploring');
   const cart = scene.querySelector('.cart');
+  delete cart.dataset.animation;
   cart.src = 'assets/cutouts/02-cart.webp';
   cart.classList.add('toppled','cart-transition','visible');
   cart.style.animationDelay = '-3s';
@@ -503,7 +504,7 @@ function prop(key,file,label,x,y,size){
   button.style.top=y+'%';
   button.style.setProperty('--size',size+'%');
   const img=new Image();
-  img.src='assets/cutouts/'+file+'.png';
+  img.dataset.prop='assets/cutouts/'+file+'.png';
   img.alt='';
   img.draggable=false;
   button.append(img);

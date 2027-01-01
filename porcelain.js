@@ -198,6 +198,7 @@ function createPottery(){
  function reset(){s.step=0;s.materials=[];s.branches=[];refreshTasks()}
  function advance(n){s.step=n;refreshTasks()}
  function launch(item=null){
+  if(!tools.src || (tools.complete && !tools.naturalWidth)) tools.src='assets/porcelain-tools.png';
   review=item;
   if(renderer===undefined){
    try{renderer=makePorcelainRenderer()}catch(err){console.warn('三维制瓷不可用',err);renderer=null}
@@ -361,7 +362,7 @@ function createPottery(){
   for(let i=0;i<levels.length;i++)levels[i]=Math.min(s.paint[i]/255,levels[i]+dt*3.8);
  }
  const tools=new Image();
- tools.src='assets/porcelain-tools.png';
+
  function drawBrush(height){
   if(!tools.naturalWidth)return;
   const x=hand?.x??123,y=hand?.y??245;

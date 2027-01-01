@@ -5,25 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#efe9da">
   <title>南宋市井行</title>
-  <link rel="preload" as="image" href="assets/scenes/纯背景-右侧扩展-v2-衔接修正版-去字版.webp" fetchpriority="high">
-  <link rel="preload" as="font" href="assets/MaShanZheng-Regular.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" href="assets/opening-v1/day-0.webp" fetchpriority="high">
+  <link rel="preload" as="font" href="assets/opening-v1/hand.woff2" type="font/woff2" crossorigin>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     .scene { -webkit-user-select: none; user-select: none; }
     button { -webkit-appearance: none; appearance: none; }
     button:focus:not(:focus-visible) { outline: none; }
     html, body { margin: 0; min-height: 100%; background: #ded9c9; }
-    @font-face { font-family: 'Scene Handwriting'; src: url('assets/MaShanZheng-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Scene Handwriting'; src: url('assets/opening-v1/hand.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
     /* Correct the brush font's 禾-shaped radical with the 米 radical from 精. */
     @font-face {font-family:'Scene Handwriting';src:url('assets/market-liao.ttf') format('truetype');unicode-range:U+6599;font-display:swap}
-    @font-face {font-family:'Scene Full';src:url('assets/MaShanZheng-Regular.ttf') format('truetype');font-display:swap}
-    body { display: flex; justify-content: center; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; }
+    body { display: flex; justify-content: center; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; }
     button { font-family: inherit; }
     .scene { position: relative; width: min(100%, 600px); aspect-ratio: 1488 / 2640; overflow: hidden; background: #ded9c9; }
     .camera { position: absolute; inset: 0; transform-origin: 0 0; transform: translate3d(0, 0, 0); will-change: transform; backface-visibility: hidden; transition: transform 2s ease-in-out; }
     .camera::after { content: ""; position: absolute; pointer-events: none; }
-    .camera::after { z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684; background: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版-去字版.webp') center / 100% 100% no-repeat; }
-    .scene.night .camera::after { background-image: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版-夜景-去字去小孩版.webp'); }
+    .camera::after {
+      z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684;
+      /* Adjacent crops overlap by two pixels to cover fractional screen coordinates. */
+      background:
+        url('assets/opening-v1/day-0.webp') 0.0000000% 0 / 20.0403110% 100% no-repeat,
+        var(--street-1, none) 25.0270076% 0 / 20.0403110% 100% no-repeat,
+        var(--street-2, none) 50.0540151% 0 / 20.0403110% 100% no-repeat,
+        var(--street-3, none) 75.0810227% 0 / 20.0403110% 100% no-repeat,
+        var(--street-4, none) 100.0000000% 0 / 19.9539303% 100% no-repeat,
+        url('assets/opening-v1/preview.webp') center / 100% 100% no-repeat;
+    }
+    .scene.night .camera::after { background: url('assets/opening-v1/night.webp') center / 100% 100% no-repeat; }
     .day-switch {
       position: absolute; z-index: 9; top: max(3%, env(safe-area-inset-top));
       right: max(3%, env(safe-area-inset-right)); width: 48px; height: 54px;
@@ -154,7 +163,7 @@
     .paper-roll::before { left: -1%; } .paper-roll::after { right: -1%; }
     .paper-roll.top { top: 0; transform: translateY(-50%); } .paper-roll.bottom { bottom: 0; transform: translateY(50%); }
     @font-face { font-family: 'Hanyi Kai'; src: local('汉仪楷体'), local('汉仪楷体简'), local('HYKaiTiJ'), local('HYKaiTiS'), local('HYKaiti'); font-display: swap; }
-    .scroll-content { position: relative; padding: 1.2em 8%; display: flex; flex-direction: column; justify-content: center; gap: .5em; color: #4d3827; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; font-size: clamp(14px, 3.6vw, 19px); line-height: 1.65; opacity: 0; visibility: hidden; }
+    .scroll-content { position: relative; padding: 1.2em 8%; display: flex; flex-direction: column; justify-content: center; gap: .5em; color: #4d3827; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; font-size: clamp(14px, 3.6vw, 19px); line-height: 1.65; opacity: 0; visibility: hidden; }
     .scroll.ready .scroll-content { opacity: 1; visibility: visible; transition: opacity .3s ease; pointer-events: auto; }
     .scroll-content h1 { margin: 0; text-align: center; font-size: 1.5em; font-weight: 400; letter-spacing: .12em; }
     .scroll-content p { margin: 0; text-indent: 2em; text-align: justify; }
@@ -188,7 +197,7 @@
     .courtyard-back:active { transform: translateY(1px); }
     .courtyard-back:focus-visible { outline: 2px solid #8d7354; outline-offset: 3px; }
     .scene.leaving-courtyard .courtyard, .scene.leaving-courtyard .courtyard-items { opacity: 0; }
-    .collection-heading { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: .55em 1.7em; border: 0; border-radius: 0; background: url('assets/antique-heading-frame.svg') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 3px #513e2926); color: #604a32; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; font-size: clamp(16px, 4.2vw, 23px); font-weight: normal; letter-spacing: .12em; text-align: center; }
+    .collection-heading { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: .55em 1.7em; border: 0; border-radius: 0; background: url('assets/antique-heading-frame.svg') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 3px #513e2926); color: #604a32; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; font-size: clamp(16px, 4.2vw, 23px); font-weight: normal; letter-spacing: .12em; text-align: center; }
     .collection-heading::before, .collection-heading::after { content: ''; position: absolute; top: 50%; width: 6px; height: 6px; border: 1px solid #8d7354; background: #d5bf97; transform: translateY(-50%) rotate(45deg); }
     .collection-heading::before { left: 10px; } .collection-heading::after { right: 10px; }
     .collection-tray { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2%; margin: 0; padding: 0; list-style: none; }
@@ -314,7 +323,7 @@
     .tea-waiter { --speech-x: 43%; }
     .tea-brewer { --speech-x: 37%; }
     .person-hotspot:focus-visible { outline: 2px dashed #8d7354; border-radius: 40%; }
-    .courtyard-dialogue { position: absolute; z-index: 10; left: 16%; right: 16%; bottom: 15%; padding: 12px 30px 12px 16px; border: 2px solid #92724e; border-radius: 9px; background: #eee2c8fa url('assets/antique-paper-texture.svg'); box-shadow: inset 0 0 0 3px #f7edd6, inset 0 0 0 4px #b49a70, 0 5px 16px #49382533; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; color: #59412d; }
+    .courtyard-dialogue { position: absolute; z-index: 10; left: 16%; right: 16%; bottom: 15%; padding: 12px 30px 12px 16px; border: 2px solid #92724e; border-radius: 9px; background: #eee2c8fa url('assets/antique-paper-texture.svg'); box-shadow: inset 0 0 0 3px #f7edd6, inset 0 0 0 4px #b49a70, 0 5px 16px #49382533; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; color: #59412d; }
     .courtyard-dialogue[hidden] { display: none; }
     .dialogue-text { white-space: pre-line; margin: 0; font-size: clamp(15px, 3.8vw, 20px); line-height: 1.6; }
     .dialogue-close { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; border: 0; background: transparent; font-size: 26px; color: #806348; cursor: pointer; }
@@ -433,7 +442,7 @@
     .house-marker.chapter-pin::after {
       writing-mode: vertical-rl;
       text-orientation: upright;
-      font: 400 clamp(16px, 4.5vw, 21px)/1.1 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive;
+      font: 400 clamp(16px, 4.5vw, 21px)/1.1 'Scene Handwriting', 'Kaiti SC', cursive;
       letter-spacing: .08em;
       padding: 6px 4px;
     }
@@ -483,7 +492,7 @@
       color: #71341e; font-size: 21px; letter-spacing: .12em; border-bottom: 1px solid #b36a49;
     }
     .bill > h3:first-child::after {
-      content: '貨單'; writing-mode: vertical-rl; font: bold 14px/1.2 'Scene Handwriting','Scene Full',cursive; letter-spacing: .06em;
+      content: '貨單'; writing-mode: vertical-rl; font: bold 14px/1.2 'Scene Handwriting',cursive; letter-spacing: .06em;
       color: var(--cinnabar); border: 3px double currentColor; border-radius: 45% / 23%;
       padding: 5px 2px; transform: rotate(5deg); opacity: .9;
     }
@@ -575,19 +584,19 @@
     <button class="house-hitbox" type="button" aria-label="查看临街房屋"></button>
     <button class="house-marker" type="button" aria-label="探索这座房屋" hidden></button>
     <div class="street-goods"></div>
-    <img class="layer willow" data-animation="assets/animations/willow-gale-both-sides-sway-2x-24f.webp" alt="">
-    <img class="layer boat" data-animation="assets/animations/river-boat-oar-smooth-mobile.webp" alt="">
-    <img class="layer peddler" fetchpriority="high" src="assets/animations/peddler-calling-30-percent.webp" alt="">
+    <img class="layer willow" src="assets/opening-v1/willow-gale-both-sides-sway-2x-24f.webp" data-animation="assets/animations/willow-gale-both-sides-sway-2x-24f.webp" alt="">
+    <img class="layer boat" src="assets/opening-v1/river-boat-oar-smooth-mobile.webp" data-animation="assets/animations/river-boat-oar-smooth-mobile.webp" alt="">
+    <img class="layer peddler" fetchpriority="high" src="assets/opening-v1/peddler-calling-30-percent.webp" data-animation="assets/animations/peddler-calling-30-percent.webp" alt="">
     <button class="delivery" type="button" hidden aria-label="向陆阿翁归还货物"><span>陆阿翁 · 交货</span></button>
-    <img class="layer cart" src="assets/animations/cart-goods-sway-hd-mobile.webp" alt="">
+    <img class="layer cart" src="assets/opening-v1/cart-goods-sway-hd-mobile.webp" data-animation="assets/animations/cart-goods-sway-hd-mobile.webp" alt="">
     <button class="master-talk ledger-close" type="button">陆阿翁</button>
     <div class="master-rack"></div>
     <img class="cart-lantern" data-src="assets/cutouts/bamboo-paper-lantern.svg" hidden alt="挂在货担上的手作纸灯">
-    <img class="layer child-green" data-animation="assets/animations/child-green-wave-nod-defringed-v2.webp" alt="">
-    <img class="layer child-lightgreen" data-animation="assets/animations/child-lightgreen-drawn-jump-mobile-v4-hd.webp" alt="">
-    <img class="layer child-back" data-animation="assets/animations/child-back-clap-breeze-transparent.webp" alt="">
-    <img class="layer child-purple" data-animation="assets/animations/child-purple-wave-drawn-mobile.webp" alt="">
-    <button class="start" disabled type="button" aria-label="点击开始"><img fetchpriority="high" src="assets/animations/start-button-breathe-glow-terracotta.webp" alt=""></button>
+    <img class="layer child-green" src="assets/opening-v1/child-green-wave-nod-defringed-v2.webp" data-animation="assets/animations/child-green-wave-nod-defringed-v2.webp" alt="">
+    <img class="layer child-lightgreen" src="assets/opening-v1/child-lightgreen-drawn-jump-mobile-v4-hd.webp" data-animation="assets/animations/child-lightgreen-drawn-jump-mobile-v4-hd.webp" alt="">
+    <img class="layer child-back" src="assets/opening-v1/child-back-clap-breeze-transparent.webp" data-animation="assets/animations/child-back-clap-breeze-transparent.webp" alt="">
+    <img class="layer child-purple" src="assets/opening-v1/child-purple-wave-drawn-mobile.webp" data-animation="assets/animations/child-purple-wave-drawn-mobile.webp" alt="">
+    <button class="start" disabled type="button" aria-label="点击开始"><img fetchpriority="high" src="assets/opening-v1/start-button-breathe-glow-terracotta.webp" data-animation="assets/animations/start-button-breathe-glow-terracotta.webp" alt=""></button>
     </div>
     <img class="tea-shop" alt="茶铺">
     <div class="tea-people">
@@ -664,10 +673,10 @@
       <li class="collection-slot"><img data-src="assets/cutouts/abacus-generated.webp" alt="算盘"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/palm-fan-generated.webp" alt="蒲扇"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/03-rattle-drum.webp" alt="拨浪鼓"></li>
-      <li class="collection-slot"><img src="assets/cutouts/celadon.png" alt="青瓷小碟"></li>
-      <li class="collection-slot"><img src="assets/cutouts/cup-wrap.png" alt="竹编杯套"></li>
-      <li class="collection-slot"><img src="assets/cutouts/peach-cloth.png" alt="桃花手帕"></li>
-      <li class="collection-slot"><img src="assets/cutouts/swallow.png" alt="燕子风筝"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/celadon.png" alt="青瓷小碟"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/cup-wrap.png" alt="竹编杯套"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/peach-cloth.png" alt="桃花手帕"></li>
+      <li class="collection-slot"><img data-src="assets/cutouts/swallow.png" alt="燕子风筝"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/toy-sword.webp" alt="木剑"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/toy-saber.webp" alt="木刀"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/marionette.webp" alt="木偶" data-puppet-body></li>
@@ -724,12 +733,13 @@
     const nightSky = new Image();
     daySwitch.addEventListener('click', async () => {
       if (changingRoom) return;
+      loadStreet();
       const night = !scene.classList.contains('night');
       if (night && !nightSky.naturalWidth) {
         daySwitch.disabled = true;
         daySwitch.textContent = '加载';
         try {
-          nightSky.src = 'assets/scenes/纯背景-右侧扩展-v2-衔接修正版-夜景-去字去小孩版.webp';
+          nightSky.src = 'assets/opening-v1/night.webp';
           await nightSky.decode();
           daySwitch.textContent = '夜景';
         } catch {
@@ -1255,6 +1265,10 @@
       const room = rooms[key];
       const tea = key === 'tea';
       const image = document.querySelector(tea ? '.tea-shop' : '.courtyard');
+      for (const prop of room.layer.querySelectorAll('img[data-prop]')) {
+        prop.src = prop.dataset.prop;
+        delete prop.dataset.prop;
+      }
       image.src = room.image;
       image.alt = room.name;
       try { await image.decode(); } catch { changingRoom = false; return; }
@@ -1556,30 +1570,58 @@
         if (!scene.classList.contains('started')) document.addEventListener('click', retryOpeningAudio, true);
       });
     }
+    function loadStreet() {
+      for (let i = 1; i < 5; i++) {
+        camera.style.setProperty('--street-' + i, 'url("assets/opening-v1/day-' + i + '.webp")');
+      }
+    }
+
+    async function animateOpening() {
+      // Keep each poster visible until the moving layer is ready.
+      for (const image of document.querySelectorAll('[data-animation]')) {
+        if (!image.dataset.animation || !image.isConnected) continue;
+        const poster = image.src;
+        const animation = new Image();
+        animation.fetchPriority = 'low';
+        animation.src = image.dataset.animation;
+        delete image.dataset.animation;
+        try {
+          await animation.decode();
+          if (image.isConnected && image.src === poster) image.src = animation.src;
+        } catch {
+          // A failed animation can keep its static frame.
+        }
+      }
+    }
+
     async function prepareOpening() {
       const cover = document.getElementById('opening-load');
-      const street = new Image();
-      street.src = document.querySelector('link[as="image"]').href;
-      const images = [street, ...document.querySelectorAll('.camera > img.layer, .start img')];
-      for (const image of images) {
-        if (image.dataset.animation) image.src = image.dataset.animation;
-      }
-      if (saved) { cover.remove(); return; }
-      try {
-        await Promise.all(images.map(image => image.decode()));
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (saved) {
+        loadStreet();
+        cover.remove();
+      } else {
+        const street = new Image();
+        street.src = 'assets/opening-v1/day-0.webp';
+        const artwork = [street, document.querySelector('.peddler'), start.querySelector('img')];
+        await Promise.race([
+          Promise.allSettled(artwork.map(image => image.decode())),
+          new Promise(resolve => setTimeout(resolve, 1800))
+        ]);
         start.disabled = false;
         cover.classList.add('ready');
         setTimeout(() => cover.remove(), 350);
-      } catch {
-        cover.textContent = '开场画面加载失败';
-        const retry = document.createElement('button');
-        retry.textContent = '重新加载';
-        retry.onclick = () => location.reload();
-        cover.append(retry);
+      }
+      // Wide screens can show several sections before the camera moves.
+      function fillWideView() {
+        if (scene.clientWidth > backgroundBounds().width * .2) loadStreet();
+      }
+      fillWideView();
+      window.addEventListener('resize', fillWideView);
+      setTimeout(animateOpening, 400);
+      if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('./street-cache.js').catch(console.warn);
       }
     }
-    prepareOpening();
 
     function loadGoods() {
       // Street slots are detached from the tray but still supply images for orders.
@@ -1593,6 +1635,7 @@
     }
     if (saved) loadGoods();
     start.addEventListener('click', () => {
+      loadStreet();
       journey.opening();
       document.removeEventListener('click', retryOpeningAudio, true);
       const goods = [
@@ -1733,5 +1776,6 @@
   <script src="rewards.js"></script>
   <script src="collection.js"></script>
   <script src="main-orders.js"></script>
+  <script>prepareOpening();</script>
 </body>
 </html>
