@@ -41,6 +41,7 @@ nav button:enabled:active{transform:translateY(2px)}
 #patterns canvas{width:100%;cursor:pointer;touch-action:auto;margin-bottom:5px}
 #patterns button:hover,#patterns button:focus-visible{outline:2px solid #a8392a}
 </style>
+<link rel="stylesheet" href="workshop.css"><script src="workshop.js"></script>
 <main><small>绣 坊 · 织 造 手 作</small><h1>古法织布</h1>
 <dialog id="picker" style="width:min(94%,420px);background:#f7eedb;color:#513721;border:4px double #92714d;text-align:center" aria-label="选择织布纹样">
 选一款纹样<div id="patterns"></div><button id="back">回货单</button></dialog>
@@ -51,7 +52,7 @@ nav button:enabled:active{transform:translateY(2px)}
 <nav><button id="left">左踏板</button>
 <button id="work">打纬</button>
 <button id="right">右踏板</button></nav>
-<button id="exit" hidden>回货单</button></main>
+<button class="miniChoice" id="demo">跳过示范</button><button id="exit" hidden>回货单</button></main>
 <script>
 const $=id=>document.getElementById(id)
 const canvas=document.querySelector('main > canvas'), c=canvas.getContext('2d')
@@ -61,6 +62,7 @@ const inside=window!==parent
 $('exit').hidden=!inside
 $('exit').onclick=()=>parent.postMessage('weave-close','*')
 const dyes={'黛青':'#235e60','朱砂':'#ad432a','月白':'#e7e4ce','藕荷':'#ad7385','松绿':'#54794d','藤黄':'#d59b37','靛蓝':'#334679','栗棕':'#814934'}
+if(workshop.own('天青丝线'))dyes.天青='#64afb3'
 let blue=dyes.黛青, red=dyes.朱砂
 const selectors=[$('first'),$('second')]
 const clothCache=new Map()
@@ -288,7 +290,15 @@ function drawShuttle(x,y,color){
   }
   c.restore()
 }
+let runId=0,patternName='',replay=null
+$('demo').onclick=()=>{
+  if(!rows){runId++;rows=1;locked=false;lift=travel=beat=0;stage='pedal';if(replay)({rows,stage,lift,travel,beat}=replay);replay=null;update();return}
+  if(locked)return
+  const old={rows,stage,lift,travel,beat}
+  start(old)
+}
 function update(){
+  $('demo').textContent=rows?'重看示范':'跳过示范'
   const side=rows%2?'右':'左'
   $('count').textContent=rows===0?'匠人示范 · 一梭':('已织 '+(rows-1)+' / 6 梭')
   hint.textContent={pedal:'踩下'+side+'踏板，换一组经线',shuttle:'按住'+side+'侧梭子，划向另一端',beat:'点「打纬」，把纬线推紧',take:'六梭已齐，可以取布了',done:inside?'双色布已入货单，回去交给陆阿翁':'双色布已织成'}[stage]
@@ -302,10 +312,13 @@ function update(){
   paint()
 }
 function animate(ms,change,finish){
+  const id=++runId
+  if(workshop.options.has('still'))ms=10
   locked=true
   update()
   const start=performance.now()
   function tick(now){
+    if(runId!==id)return
     const t=Math.min(1,Math.max(0,(now-start)/ms))
     change(t*t*(3-2*t))
     paint()
@@ -330,7 +343,8 @@ function pack(){
     stage=rows===7?'take':'pedal'
   })
 }
-function start(){
+function start(old){
+  replay=old;
   rows=lift=travel=beat=0
   stage='pedal'
   locked=true
@@ -339,7 +353,7 @@ function start(){
     lift=Math.min(1,t*5,(1-t)*5)
     travel=Math.min(1,Math.max(0,(t-.22)*2))
     beat=Math.max(0,(t-.75)*4)
-  },()=>{rows=1;lift=travel=beat=0})
+  },()=>{rows=1;lift=travel=beat=0;if(old)({rows,stage,lift,travel,beat}=old);replay=null})
 }
 pedals.forEach((button,i)=>button.onclick=()=>tread(i))
 work.onclick=()=>{
@@ -348,8 +362,10 @@ work.onclick=()=>{
   else if(stage==='beat')pack()
   else if(stage==='take'){
     stage='done'
-    if(inside)parent.postMessage('cloth-finished','*')
     update()
+    const cloth=clothCache.get('7-true')||motif
+    const label=patternName+' · '+selectors.map(s=>s.selectedOptions[0].textContent).join('、')
+    if(inside){workshop.collect(cloth,label);parent.postMessage('cloth-finished','*');workshop.show(cloth.toDataURL(),label)}
   }else if(stage==='done')choosePattern()
 }
 function point(e){
@@ -443,6 +459,7 @@ function pattern(name,sky,draw){
   const button=document.createElement('button')
   button.append(tile,name)
   button.onclick=()=>{
+    patternName=name
     motif=tile
     clothCache.clear()
     picker.close()
@@ -497,5 +514,19 @@ pattern('快乐修狗','#dce2b1',(shape,oval)=>{
   oval(ink,80,31,3,2)
   oval('#cc5741',80,37,2,3)
 })
-choosePattern()
+if(workshop.own('菱花纹'))pattern('菱花锦','#38655b',(shape,oval)=>{
+ for(let x=0;x<140;x+=24)for(let y=0;y<84;y+=24){
+   shape('#d9b77d','M'+x+' '+y+'l12 -12 12 12 -12 12Z');oval('#923a25',x+12,y,4,4)
+ }
+})
+const savedLoom=workshop.snapshot
+const chosen=[...$('patterns').children].find(b=>b.textContent===savedLoom?.patternName)
+if(chosen){
+  motif=chosen.querySelector('canvas');patternName=savedLoom.patternName
+  ;({rows,stage,lift,travel,beat,blue,red}=savedLoom)
+  selectors.forEach((s,i)=>{s.value=i?red:blue;s.parentElement.style.setProperty('--silk',s.value)})
+  locked=false;update()
+  if(stage==='done')choosePattern()
+}else choosePattern()
+workshop.watch(()=>rows?{rows,stage,patternName,blue,red,lift:stage==='pedal'?0:1,travel:stage==='beat'?1:0,beat:0}:null)
 </script></html>

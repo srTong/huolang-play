@@ -20,6 +20,7 @@ footer svg{width:34px;display:block;margin:auto}
 meter{width:170px;accent-color:#855835}
 @media(max-height:510px){nav{padding:4px}h1{font-size:24px}p{margin:2px;min-height:24px}footer{min-height:44px}footer svg{display:none}}
 </style>
+<link rel="stylesheet" href="workshop.css"><script src="workshop.js"></script>
 <main><h1>春宴花糕</h1><button id="close">收起</button><nav></nav>
 <canvas width="760" height="760" aria-label="制糕台"></canvas>
 <p aria-live="polite"></p><footer></footer></main>
@@ -39,7 +40,7 @@ const send=data=>parent.postMessage(data,'*');
 $('#close').onclick=()=>send('weave-close');
 function update(){
  $('nav').innerHTML=steps.map((n,i)=>'<span class="'+(i===stage?'active':'')+'">'+n+'</span>').join('');
- $('p').textContent=['轻点石臼，捣碎五色鲜花','沿碗内画圈，将花泥与面粉拌匀','挑一款木模，盛入花糕粉','按住木模，直到糕粉与两侧模沿齐平','糕粉已平，沿着木模缓缓向上提','五色入糕，花纹初绽。'][stage];
+ $('p').textContent=['轻点石臼，捣碎三种鲜花','沿碗内画圈，将花泥与面粉拌匀','挑一款木模，盛入花糕粉','按住木模，直到糕粉与两侧模沿齐平','糕粉已平，沿着木模缓缓向上提','三花入糕，花纹初绽。'][stage];
  const bar=$('footer');
  bar.replaceChildren();
  if(stage===2)shapes.forEach((name,i)=>{
@@ -49,7 +50,7 @@ function update(){
  });
  else if(stage===5){
    const b=document.createElement('button');b.className='primary';b.textContent='收入货单';
-   b.onclick=()=>send({type:'cake-finished',shape:shapes[shape]});bar.append(b);
+   b.onclick=()=>{workshop.collect(canvas,shapes[shape]);send({type:'cake-finished',shape:shapes[shape]});stage=hits=mix=pressure=lift=aim=0;workshop.save()};bar.append(b);
  }else bar.innerHTML='<meter min="0" max="1"></meter><span></span>';
  paint();
 }
@@ -75,7 +76,7 @@ function oval(x,y,r,h,color,line,w){
 function specks(n,r,tint){
  for(let j=0;j<n;j++){
   const a=j*2.39996,dist=Math.sqrt((j+.5)/n)*r;
-  oval(dist*Math.cos(a),dist*Math.sin(a),j%3+1,1.5,tint||blossoms[j%5][4]+'99');
+  oval(dist*Math.cos(a),dist*Math.sin(a),j%3+1,1.5,tint||blossoms[j%blossoms.length][4]+'99');
  }
 }
 function bowl(){
@@ -98,7 +99,7 @@ function bowl(){
   oval(0,0,stage===0?hits*11:47*(1-m),stage===0?hits*10:44*(1-m),'#ab4951bb');
   specks(stage===0?hits*20:50,65);
   if(!stage)flowers.forEach((img,i)=>{
-    const a=i*1.257,s=76-hits*11;
+    const a=i*2*Math.PI/flowers.length,s=76-hits*11;
     if(img.naturalWidth)c.drawImage(img,55*Math.cos(a)-s/2,55*Math.sin(a)-s/2,s,s);
   });
  }
@@ -310,5 +311,9 @@ canvas.onlostpointercapture=e=>{
  if(stage===4 && aim>0 && aim<370)$('p').textContent='继续向上滑动，揭开余下的花纹';
  paint();
 };
+if(workshop.snapshot){
+ ({stage,shape,hits,mix,pressure,lift,angle}=workshop.snapshot);aim=lift;
+}
 update();
+workshop.watch(()=>({stage,shape,hits,mix,pressure,lift,angle}));
 </script></html>

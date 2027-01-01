@@ -23,6 +23,7 @@ canvas{max-width:min(100%,62dvh);margin:auto}
 #tones button:before{content:"";display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #52311455}
 #tones button[aria-pressed=true]{border-color:#885734;background:#fff4ce80}
 </style>
+<link rel="stylesheet" href="workshop.css"><script src="workshop.js"></script>
 <svg class="bamboo-ink" aria-hidden="true" viewBox="0 0 400 760" preserveAspectRatio="none">
   <defs>
     <linearGradient id="ink" x2="1" y2=".6">
@@ -55,7 +56,7 @@ canvas{max-width:min(100%,62dvh);margin:auto}
 <div id="tones" aria-label="选择竹色"></div>
 <div id="forms" hidden></div>
 <p aria-live="polite"></p>
-<button id="go"></button>
+<button class="miniChoice" id="undo">撤回一道</button><button class="miniChoice" id="grip">栗木柄</button><button id="go"></button>
 <button id="back" hidden>回货单</button>
 </main>
 <script>
@@ -86,11 +87,15 @@ palettes.forEach(([name,warp],index)=>{
   }
   tones.append(button)
 })
+let grip=0
+const gripBtn=document.querySelector('#grip'),undo=document.querySelector('#undo')
+gripBtn.onclick=()=>{grip=1-grip;ready()}
+undo.onclick=()=>{if(!busy&&row&&['trace','weave'].includes(stage)){row--;stage='weave';ink=tight=progress=0;ready()}}
 function drawHandle(){
   ctx.save()
   ctx.translate(225,320*(1-handle))
   const lacquer=ctx.createLinearGradient(-13,0,13,0)
-  ;['#341812','#7e3821','#bb7541','#783119','#341612'].forEach((c,i)=>lacquer.addColorStop(i/4,c))
+  ;(grip?['#19342a','#406650','#b7c889','#567553','#203728']:['#341812','#7e3821','#bb7541','#783119','#341612']).forEach((c,i)=>lacquer.addColorStop(i/4,c))
   ctx.fillStyle=lacquer
   ctx.strokeStyle='#482214'
   ctx.lineWidth=1.6
@@ -205,6 +210,10 @@ function weave(){
       ctx.restore()
     }
     if(j===row&&!busy){
+      ctx.save()
+      ctx.strokeStyle='#ffe8a1';ctx.lineWidth=3;ctx.shadowColor='#b17221';ctx.shadowBlur=9
+      ctx.strokeRect(start+1,y+1,end-start-2,38)
+      ctx.restore()
       ctx.fillStyle='#903620'
       ctx.font='26px brush,serif'
       ctx.fillText('→',end-41,y+29)
@@ -267,7 +276,9 @@ function rustle(){
   }
   const source=audio.createBufferSource()
   source.buffer=sound
-  source.connect(audio.destination)
+  const gain=audio.createGain()
+  gain.gain.value=Number(workshop.options.get('volume')??.65)
+  source.connect(gain).connect(audio.destination)
   source.start()
 }
 function animate(ms,paint,finish){
@@ -282,6 +293,8 @@ function animate(ms,paint,finish){
   requestAnimationFrame(frame)
 }
 function ready(){
+  undo.hidden=!row||!['weave','trace'].includes(stage)
+  gripBtn.hidden=stage!=='handle';gripBtn.textContent=grip?'青竹柄 · 换柄':'栗木柄 · 换柄'
   busy=go.disabled=false
   forms.hidden=stage!=='trace'
   tones.hidden=stage==='handle'||stage==='done'
@@ -310,7 +323,7 @@ names.forEach((name,i)=>{
 })
 function run(ms,paint,finish){
   busy=go.disabled=true
-  animate(ms,paint,finish)
+  animate(workshop.options.has("still")?10:ms,paint,finish)
 }
 function insert(){
   const from=progress
@@ -324,7 +337,7 @@ function insert(){
 }
 function next(){
   if(busy||drag)return
-  if(window.AudioContext){
+  if(window.AudioContext&&!workshop.options.has("mute")){
     audio??=new AudioContext()
     audio.resume()
   }
@@ -342,8 +355,9 @@ function next(){
   if(stage==='press')return run(900,t=>press=t,()=>{stage='handle';ready()})
   run(650,t=>handle=t,()=>{
     stage='done'
-    if(embedded)parent.postMessage('weave-finished','*')
     ready()
+    if(embedded){workshop.collect(canvas,names[shape]+' · '+palettes[tone][0]+(grip?'青竹柄':'栗木柄'));parent.postMessage('weave-finished','*')}
+    if(!workshop.options.has('still'))canvas.animate([{scale:'.45 1'},{scale:'1 1'}],{duration:600})
   })
 }
 go.onclick=next
@@ -382,6 +396,9 @@ canvas.onpointercancel=()=>{
   progress=0
   draw()
 }
-ready()
-insert()
+if(workshop.snapshot){
+  ;({row,tight,stage,shape,ink,press,handle,tone,grip}=workshop.snapshot)
+  outline=contour(shape);tones.children[tone].click();ready()
+}else{ready();insert()}
+workshop.watch(()=>busy?(row>=7&&stage==='weave'?{row,tight:1,stage:'trace',shape,ink:0,press:0,handle:0,tone,grip}:null):({row,tight,stage,shape,ink,press,handle,tone,grip}))
 </script></html>

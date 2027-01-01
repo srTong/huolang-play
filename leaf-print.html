@@ -12,6 +12,7 @@ button,select{font:inherit;color:inherit;background:#fff8e665;border:1px solid #
 #next{font:19px brush,serif;padding:9px 20px}button:disabled{opacity:.5}p{margin:8px 0;min-height:22px;font-size:17px}
 #back{border:none;background:transparent}input{width:48%;vertical-align:middle;accent-color:#47664a}
 </style>
+<link rel="stylesheet" href="workshop.css"><script src="workshop.js"></script>
 <main><small>茶铺吃瓜 · 草木拓印</small><h1>一叶留青</h1>
 <div id="layout"><select aria-label="构图" id="preset"><option>一叶知春</option><option selected>一芽两叶</option><option>双叶相映</option><option>团花留青</option><option>自由拓印</option></select>
 <select aria-label="叶形" id="kind"><option>嫩叶</option><option>长叶</option><option>茶芽</option></select><button id="add">添叶</button><button id="remove">移除</button></div>
@@ -146,7 +147,9 @@ function redraw(){
     c.fillText(stamp[0],0,-3);c.fillText(stamp[1],0,21);c.restore()
   }
 }
+let taps=[]
 function reset(){
+  taps=[]
   phase='arrange';seal=dabber=drag=null;peel=0
   leaves=presets[$('preset').selectedIndex].map(([x,y,a,kind])=>({x,y,a:(a>180?a-360:a)*Math.PI/180,kind}))
   selected=leaves[0]
@@ -206,6 +209,7 @@ function renderInk(){
   if(animating)requestAnimationFrame(()=>{if(phase==='rub')renderInk();else animating=false})
 }
 function tap(x,y,hard){
+  taps.push([Math.round(x),Math.round(y),hard])
   dabber={x,y,time:performance.now()}
   if(hard&&window.AudioContext){
     audio??=new AudioContext()
@@ -250,6 +254,7 @@ $('next').onclick=()=>{
   else if(phase==='seal'&&seal){
     phase='done';$('stamps').hidden=true
     hint.textContent='茶叶拓笺已完成';$('next').textContent='再拓一张'
+    if(embedded)workshop.collect(canvas,$('preset').selectedOptions[0].textContent+' · '+stamp)
     if(embedded)parent.postMessage({type:'leaf-finished',image:canvas.toDataURL('image/jpeg',.87)},'*')
   }else if(phase==='done')reset()
 }
@@ -294,4 +299,20 @@ canvas.onpointermove=e=>{
 }
 canvas.onpointerup=canvas.onpointercancel=()=>drag=null
 reset()
+const oldPrint=workshop.snapshot
+if(oldPrint&&oldPrint.phase!=='done'&&oldPrint.leaves?.length){
+ $('preset').selectedIndex=oldPrint.preset
+ leaves=oldPrint.leaves;selected=leaves[0];stamp=oldPrint.stamp;seal=oldPrint.seal;redraw()
+ if(oldPrint.phase!=='arrange'){
+   cover()
+   for(const args of oldPrint.taps)tap(...args)
+   for(const i of spots)wet[i]=targets[i]
+   dabber=null;renderInk()
+   if(['seal','lifting','peel'].includes(oldPrint.phase)){
+     phase='peel';$('next').disabled=false;$('next').textContent='揭开纸面'
+     if(oldPrint.phase!=='peel'){peel=1;reveal();setTimeout(()=>{$('next').disabled=!seal},100)}
+   }
+ }
+}
+workshop.watch(()=>({phase,leaves,stamp,seal,taps,preset:$('preset').selectedIndex}))
 </script></html>

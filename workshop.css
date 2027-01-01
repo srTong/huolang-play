@@ -1,0 +1,16 @@
+html,body{max-width:100%;overflow-x:hidden}main{min-width:0;max-width:100vw}
+button,select{min-height:44px;min-width:44px}
+dialog{max-width:94vw;max-height:92dvh;overflow:auto;background:#fbefd8 url(assets/bill-paper.svg);color:#593d27;border:4px double #a97643;text-align:center}
+dialog img{width:100%;height:auto}dialog button,.miniChoice{font:inherit;color:#703920;background:#f8ecd2;border:1px solid #a78052;border-radius:5px;margin:3px;padding:5px}
+nav,#dyes,#tones,#forms,footer{max-width:100%;flex-wrap:wrap}
+main nav button.active,#work:enabled,#go:enabled{animation:shine 1.25s ease-in-out infinite alternate}
+@keyframes shine{to{box-shadow:0 0 9px #d2a040}}
+.still *{animation:none!important}
+@media(max-width:360px){
+ main{padding:6px}main h1{font-size:25px}main nav{gap:4px;font-size:14px}
+ main nav button{font-size:15px;flex:1 1 65px}main nav #work{flex:1.25 1 85px}
+ #dyes{gap:3px;margin:3px auto}#dyes label{padding:1px 4px;gap:3px}
+ #patterns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #patterns button{min-width:0;margin:0}
+ main>canvas{max-width:100%}main footer{gap:3px}
+}

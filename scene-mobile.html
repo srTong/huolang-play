@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#efe9da">
   <title>南宋市井行</title>
-  <link rel="preload" as="image" href="assets/scenes/纯背景-右侧扩展-v2-衔接修正版.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/scenes/纯背景-右侧扩展-v2-衔接修正版-去字版.webp" fetchpriority="high">
   <link rel="preload" as="font" href="assets/MaShanZheng-Regular.woff2" type="font/woff2" crossorigin>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -14,12 +14,35 @@
     button:focus:not(:focus-visible) { outline: none; }
     html, body { margin: 0; min-height: 100%; background: #ded9c9; }
     @font-face { font-family: 'Scene Handwriting'; src: url('assets/MaShanZheng-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
-    body { display: flex; justify-content: center; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; }
+    /* Correct the brush font's 禾-shaped radical with the 米 radical from 精. */
+    @font-face {font-family:'Scene Handwriting';src:url('assets/market-liao.ttf') format('truetype');unicode-range:U+6599;font-display:swap}
+    @font-face {font-family:'Scene Full';src:url('assets/MaShanZheng-Regular.ttf') format('truetype');font-display:swap}
+    body { display: flex; justify-content: center; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; }
     button { font-family: inherit; }
     .scene { position: relative; width: min(100%, 600px); aspect-ratio: 1488 / 2640; overflow: hidden; background: #ded9c9; }
     .camera { position: absolute; inset: 0; transform-origin: 0 0; transform: translate3d(0, 0, 0); will-change: transform; backface-visibility: hidden; transition: transform 2s ease-in-out; }
     .camera::after { content: ""; position: absolute; pointer-events: none; }
-    .camera::after { z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684; background: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版.webp') center / 100% 100% no-repeat; }
+    .camera::after { z-index: 0; left: -35.8%; top: -5.4%; height: 108.1%; aspect-ratio: 6946 / 1684; background: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版-去字版.webp') center / 100% 100% no-repeat; }
+    .scene.night .camera::after { background-image: url('assets/scenes/纯背景-右侧扩展-v2-衔接修正版-夜景-去字去小孩版.webp'); }
+    .day-switch {
+      position: absolute; z-index: 9; top: max(3%, env(safe-area-inset-top));
+      right: max(3%, env(safe-area-inset-right)); width: 48px; height: 54px;
+      display: grid; place-items: center; padding: 4px 0;
+      background: #fbf2df url('assets/antique-paper-texture.svg'); color: #594324;
+      border: 3px double #93754f; border-radius: 24px 24px 8px 8px;
+      font-size: 15px; line-height: 1; cursor: pointer; touch-action: manipulation;
+    }
+    .scene.started .day-switch { right: auto; left: max(3%, env(safe-area-inset-left)); }
+    .scene:not(.started) .day-switch, .scene:is(.in-courtyard,.in-tea-shop) .day-switch { display:none; }
+    .day-switch::before {
+      content: ''; width: 16px; height: 16px; border-radius: 50%;
+      box-shadow: inset 5px -3px #77552f; transform: rotate(-15deg);
+    }
+    .night .day-switch { background: #233e50; color: #ffedbf; border-color: #dfc28a; }
+    .night .day-switch::before {
+      background: #ffdf91; box-shadow: 0 0 7px #ffdb83; outline: 1px dashed #ffdf91; outline-offset: 2px;
+      width: 12px; height: 12px;
+    }
     @media (max-width: 600px) and (orientation: portrait) {
       html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
       .scene {
@@ -131,7 +154,7 @@
     .paper-roll::before { left: -1%; } .paper-roll::after { right: -1%; }
     .paper-roll.top { top: 0; transform: translateY(-50%); } .paper-roll.bottom { bottom: 0; transform: translateY(50%); }
     @font-face { font-family: 'Hanyi Kai'; src: local('汉仪楷体'), local('汉仪楷体简'), local('HYKaiTiJ'), local('HYKaiTiS'), local('HYKaiti'); font-display: swap; }
-    .scroll-content { position: relative; padding: 1.2em 8%; display: flex; flex-direction: column; justify-content: center; gap: .5em; color: #4d3827; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; font-size: clamp(14px, 3.6vw, 19px); line-height: 1.65; opacity: 0; visibility: hidden; }
+    .scroll-content { position: relative; padding: 1.2em 8%; display: flex; flex-direction: column; justify-content: center; gap: .5em; color: #4d3827; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; font-size: clamp(14px, 3.6vw, 19px); line-height: 1.65; opacity: 0; visibility: hidden; }
     .scroll.ready .scroll-content { opacity: 1; visibility: visible; transition: opacity .3s ease; pointer-events: auto; }
     .scroll-content h1 { margin: 0; text-align: center; font-size: 1.5em; font-weight: 400; letter-spacing: .12em; }
     .scroll-content p { margin: 0; text-indent: 2em; text-align: justify; }
@@ -165,7 +188,7 @@
     .courtyard-back:active { transform: translateY(1px); }
     .courtyard-back:focus-visible { outline: 2px solid #8d7354; outline-offset: 3px; }
     .scene.leaving-courtyard .courtyard, .scene.leaving-courtyard .courtyard-items { opacity: 0; }
-    .collection-heading { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: .55em 1.7em; border: 0; border-radius: 0; background: url('assets/antique-heading-frame.svg') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 3px #513e2926); color: #604a32; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; font-size: clamp(16px, 4.2vw, 23px); font-weight: normal; letter-spacing: .12em; text-align: center; }
+    .collection-heading { position: relative; width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: .55em 1.7em; border: 0; border-radius: 0; background: url('assets/antique-heading-frame.svg') center / 100% 100% no-repeat; filter: drop-shadow(0 3px 3px #513e2926); color: #604a32; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; font-size: clamp(16px, 4.2vw, 23px); font-weight: normal; letter-spacing: .12em; text-align: center; }
     .collection-heading::before, .collection-heading::after { content: ''; position: absolute; top: 50%; width: 6px; height: 6px; border: 1px solid #8d7354; background: #d5bf97; transform: translateY(-50%) rotate(45deg); }
     .collection-heading::before { left: 10px; } .collection-heading::after { right: 10px; }
     .collection-tray { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2%; margin: 0; padding: 0; list-style: none; }
@@ -273,16 +296,34 @@
     .cart-lantern { position: absolute; left: calc(83.9% - 45px); top: calc(40.2% + 45px); z-index: 4; width: 7%; pointer-events: none; transform: translateX(-50%); }
     .collection-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .person-hotspot { position: absolute; z-index: 1; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; pointer-events: auto; cursor: pointer; }
+    .person-hotspot:is([data-person], .tea-waiter, .tea-brewer) { overflow: visible; }
+    .person-hotspot:is([data-person], .tea-waiter, .tea-brewer)::before {
+      content: "";
+      position: absolute;
+      left: var(--speech-x, 50%);
+      bottom: 100%;
+      width: 44px;
+      height: 44px;
+      transform: translateX(-50%);
+      background: center bottom / 38px auto no-repeat url("assets/courtyard-speech.svg");
+      filter: drop-shadow(0 2px 2px #41281155);
+    }
+    .person-hotspot[data-person="mother"] { --speech-x: 31%; }
+    .person-hotspot[data-person="girl"] { --speech-x: 42%; }
+    .person-hotspot:is([data-person], .tea-waiter, .tea-brewer):active::before { transform: translateX(-50%) scale(.92); }
+    .tea-waiter { --speech-x: 43%; }
+    .tea-brewer { --speech-x: 37%; }
     .person-hotspot:focus-visible { outline: 2px dashed #8d7354; border-radius: 40%; }
-    .courtyard-dialogue { position: absolute; z-index: 10; left: 16%; right: 16%; bottom: 15%; padding: 12px 30px 12px 16px; border: 2px solid #92724e; border-radius: 9px; background: #eee2c8fa url('assets/antique-paper-texture.svg'); box-shadow: inset 0 0 0 3px #f7edd6, inset 0 0 0 4px #b49a70, 0 5px 16px #49382533; font-family: 'Scene Handwriting', 'Kaiti SC', cursive; color: #59412d; }
+    .courtyard-dialogue { position: absolute; z-index: 10; left: 16%; right: 16%; bottom: 15%; padding: 12px 30px 12px 16px; border: 2px solid #92724e; border-radius: 9px; background: #eee2c8fa url('assets/antique-paper-texture.svg'); box-shadow: inset 0 0 0 3px #f7edd6, inset 0 0 0 4px #b49a70, 0 5px 16px #49382533; font-family: 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive; color: #59412d; }
     .courtyard-dialogue[hidden] { display: none; }
-    .dialogue-text { margin: 0; font-size: clamp(15px, 3.8vw, 20px); line-height: 1.6; }
+    .dialogue-text { white-space: pre-line; margin: 0; font-size: clamp(15px, 3.8vw, 20px); line-height: 1.6; }
     .dialogue-close { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; border: 0; background: transparent; font-size: 26px; color: #806348; cursor: pointer; }
     .scene.exploring { touch-action: none; cursor: grab; }
     .scene.in-courtyard { touch-action: none; cursor: grab; }
     .scene.exploring.dragging { cursor: grabbing; }
     .house-hitbox { position: absolute; z-index: 6; display: none; border: 0; padding: 0; background: transparent; cursor: pointer; }
     .scene.exploring .house-hitbox { display: block; }
+    .scene.night :is(.house-hitbox, .house-marker, .porcelain-scroll, .bamboo-door) { display: none; }
     .house-hitbox:focus-visible { outline: 2px dashed #8d7354; outline-offset: -4px; }
     .house-marker { position: absolute; z-index: 7; width: 44px; height: 44px; border: 0; padding: 0; background: transparent; transform: translate(-50%, -50%); cursor: pointer; }
     .house-marker[hidden] { display: none; }
@@ -296,9 +337,31 @@
     .scene:not(.in-courtyard):not(.in-tea-shop) .collection-panel { display: none; }
     .task-sheet .seek-vendor { margin-top: 1em; }
     .task-sheet p { line-height: 1.55; }
-    .dispatch button, .seek-vendor, .delivery span, .ledger-close { border: 1px solid #93724f; border-radius: 3px; background: #f7eedb url('assets/antique-paper-texture.svg'); color: #51432e; font: inherit; padding: .35em .7em; cursor: pointer; }
-    .dispatch .wallet, .dispatch button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 5px 2px; color: #674a2c; border: 1px solid #876b49; border-radius: 5px; box-shadow: inset 0 0 0 2px #f7eedb, inset 0 0 0 3px #c9b28c; background: #f7eedb url('assets/antique-paper-texture.svg'); font: inherit; white-space: nowrap; }
-    .dispatch .wallet { gap: .15em; }
+    .seek-vendor, .delivery span, .ledger-close { border: 1px solid #93724f; border-radius: 3px; background: #f7eedb url('assets/antique-paper-texture.svg'); color: #51432e; font: inherit; padding: .35em .7em; cursor: pointer; }
+    .dispatch .wallet, .dispatch button {
+      display: flex; flex-direction: column; align-items: center; width: 100%;
+      padding: 0; border: 0; background: none; color: #554732; font: inherit;
+    }
+    .dispatch button { cursor: pointer; }
+    .dispatch button:focus-visible { outline: 2px solid #9b794b; outline-offset: 2px; }
+    .dispatch-emblem, .dispatch-label {
+      position: relative; isolation: isolate; display: grid; place-items: center;
+      background: #8a7b63; clip-path: var(--menu-shape);
+    }
+    .dispatch-emblem::before, .dispatch-label::before {
+      content: ''; position: absolute; inset: 1px; z-index: -1;
+      background: #f8f3e6 url('assets/antique-paper-texture.svg'); clip-path: var(--menu-shape);
+    }
+    .dispatch-emblem {
+      width: 47px; height: 43px;
+      --menu-shape: polygon(50% 0,72% 9%,88% 28%,100% 52%,87% 82%,71% 100%,29% 100%,13% 82%,0 52%,12% 28%,28% 9%);
+    }
+    .dispatch-label {
+      min-width: 46px; min-height: 19px; padding: 1px 7px;
+      font-size: 15px; line-height: 1.1; white-space: nowrap;
+      --menu-shape: polygon(12% 0,88% 0,100% 50%,88% 100%,12% 100%,0 50%);
+    }
+    .dispatch button:active .dispatch-label::before { background-color: #ead9b9; }
 
     .seek-vendor, .delivery span { background: #893f30; color: #fff1cd; }
     .delivery { position: absolute; left: 15%; top: 43%; width: 31%; height: 32%; z-index: 6; background: transparent; border: 0; padding: 0; cursor: pointer; }
@@ -309,7 +372,6 @@
     .ledger { width: min(90vw, 420px); max-height: 80dvh; overflow: auto; overscroll-behavior: contain; padding: 18px; color: #40392e; border: 3px double #896e4d; background: #f7eedb url('assets/antique-paper-texture.svg'); }
     .ledger::backdrop { background: #332b2185; }
     .ledger header, .ledger h3 { display: flex; align-items: center; justify-content: space-between; }
-    .ledger.task-sheet header { justify-content: flex-end; }
     .ledger header form { margin: 0; }
     .ledger h2, .ledger h3, .ledger p { margin: 0; font-weight: normal; }
     .ledger h2 { font-size: 24px; }
@@ -340,6 +402,19 @@
       box-shadow: 0 0 0 4px #f8db9666, 0 0 15px 5px #ffda89aa;
       pointer-events: none;
     }
+    .spring-flower {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 4%;
+      min-width: 44px;
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      background: none;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .spring-flower svg { display: block; width: 100%; height: 100%; }
     .porcelain-scroll.spring-rock {
       left:96.2%; top:60.5%; width:5%; height:12%;
     }
@@ -358,7 +433,7 @@
     .house-marker.chapter-pin::after {
       writing-mode: vertical-rl;
       text-orientation: upright;
-      font: 400 clamp(16px, 4.5vw, 21px)/1.1 'Scene Handwriting', 'Kaiti SC', cursive;
+      font: 400 clamp(16px, 4.5vw, 21px)/1.1 'Scene Handwriting', 'Scene Full', 'Kaiti SC', cursive;
       letter-spacing: .08em;
       padding: 6px 4px;
     }
@@ -372,19 +447,50 @@
     .order-body button {margin:4px 3px;min-height:38px}
     .scene:not(.exploring) :is(.master-talk,.master-rack){display:none}
     .order-part {display:inline-flex;align-items:center;gap:3px}
-    .house-marker .chapter-lock { display:none; position:absolute; left:calc(50% + 20px); bottom:42px; width:11px; height:9px; background:#382218; border-radius:2px; filter:drop-shadow(1px 0 #fff1cf) drop-shadow(-1px 0 #fff1cf) drop-shadow(0 1px #fff1cf) drop-shadow(0 -1px #fff1cf); }
-    .house-marker .chapter-lock::before { content:''; position:absolute; left:2px; bottom:7px; width:7px; height:7px; box-sizing:border-box; border:2px solid #382218; border-radius:5px 5px 0 0; }
-    .house-marker.locked-yard .chapter-lock { display:block; }
-    .house-marker.locked-yard:active .chapter-lock { opacity:.55; }
+    .reset-dialog form {display:flex;justify-content:flex-end;gap:12px}
+    .reset-dialog .confirm-reset {color:#fff6df;background:#943921}
+    .ledger.reset-dialog p {margin:16px 0;line-height:1.65}
+
     .stall-note {position:absolute;z-index:10;bottom:10%;left:10%;right:10%;padding:10px;background:#f7eedb;color:#604a32;text-align:center;pointer-events:none}
   
-    .bill-tabs {display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
-    .bill-tabs button {font:inherit;color:#645238;background:#ecdfc4;border:1px solid #ae926a;border-bottom:3px solid #ae926a;padding:6px 9px;cursor:pointer}
-    .bill-tabs button[aria-pressed="true"] {background:#813d31;color:#fff4db;border-color:#73372d}
-    .long-order .bill {position:relative;border:4px double #90734f;padding:clamp(10px,3vw,18px);background:#f8eed9 url('assets/antique-paper-texture.svg');box-shadow:2px 3px 0 #b7a07a}
-    .long-order [hidden] {display:none!important}
-    .long-order .bill > h3:first-child {margin:0;min-height:34px;gap:8px;padding:0 0 8px;justify-content:space-between;color:#503f2e;border-bottom:3px double #aa8760;letter-spacing:.12em}
-    .bill > h3:first-child::after {content:'貨單';font:normal 13px/1.3 serif;letter-spacing:.08em;color:#984535;border:3px double currentColor;padding:2px 3px;transform:rotate(-4deg)}
+    .ledger:is(.long-order, .bag, .task-sheet) {
+      --cinnabar: #993c25;
+      padding: clamp(13px, 4vw, 19px);
+      border: 1px solid #a66b43;
+      background: url('assets/bill-paper.svg'), radial-gradient(ellipse, #fff9eb, #faeed3 78%, #f2dfb9);
+      box-shadow: inset 0 0 0 5px #faefd9, inset 0 0 0 6.5px #a55134, 0 8px 28px #38241166;
+    }
+    .ledger:is(.long-order, .bag, .task-sheet) header { padding: 2px 0 9px; border-bottom: 1px solid #b46b49; }
+    .ledger:is(.long-order, .bag, .task-sheet) header h2 { color: var(--cinnabar); letter-spacing: .08em; font-size: clamp(20px, 5.8vw, 24px); }
+    .ledger:is(.long-order, .bag, .task-sheet) .ledger-close { background: transparent; border-color: #b06a48; color: #853922; }
+    .bill-tabs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; margin: 12px 0; }
+    .bill-tabs button {
+      margin: 0; padding: 7px 0; font: inherit; font-size: clamp(14px, 4vw, 17px);
+      color: #683e2b; background: #fff8e880; border: 1px solid #bf9069; border-radius: 2px; cursor: pointer;
+    }
+    .bill-tabs button:disabled { color: #88765e; border-color: #ccb99a; cursor: default; }
+    .bill-tabs button[aria-pressed="true"] {
+      background: var(--cinnabar) url('assets/bill-paper.svg'); color: #fff6df;
+      border-color: #87321f; box-shadow: inset 0 0 0 2px #983c25, inset 0 0 0 3px #ecc9a3;
+    }
+    .long-order .bill {
+      position: relative; border: 1px solid #a45032; outline: 2px solid #a45032; outline-offset: -5px;
+      padding: clamp(12px, 3.5vw, 18px); background: #f1d6a32e;
+    }
+    .long-order [hidden] { display: none !important; }
+    .long-order .bill > h3:first-child {
+      margin: 0; padding: 0 0 8px; gap: 8px; justify-content: space-between;
+      color: #71341e; font-size: 21px; letter-spacing: .12em; border-bottom: 1px solid #b36a49;
+    }
+    .bill > h3:first-child::after {
+      content: '貨單'; writing-mode: vertical-rl; font: bold 14px/1.2 'Scene Handwriting','Scene Full',cursive; letter-spacing: .06em;
+      color: var(--cinnabar); border: 3px double currentColor; border-radius: 45% / 23%;
+      padding: 5px 2px; transform: rotate(5deg); opacity: .9;
+    }
+    .long-order .bill h4 { margin: 16px 0 8px; font-weight: normal; font-size: 18px; }
+    .long-order .bill h4::before { content: '◆'; color: var(--cinnabar); font-size: 10px; margin-right: 7px; vertical-align: middle; }
+    .long-order .bill > button:enabled { background: #963c26; color: #fff6df; border-color: #813822; }
+    .bill-materials small { color: #715439; }
     .long-order .bill p {line-height:1.6;margin:.55em 0}
     .bill-materials {display:grid;grid-template-columns:repeat(var(--material-columns, 2),minmax(0,1fr));margin:10px 0;border-block:1px solid #bdab8d}
     .bill-materials figure {padding:7px 4px;margin:0;text-align:center;min-width:0}
@@ -398,34 +504,48 @@
     .material-cell[aria-pressed="true"] {outline:1px solid #994836;outline-offset:-2px}
     .bill-product {display:flex;align-items:center;gap:8px;margin:10px 0}
     .bill .bill-record {font-size:.88em;color:#755d42}
-    .ledger.bag {box-sizing:border-box;padding:0 clamp(12px,4vw,22px) 18px;border:6px ridge #71563e;box-shadow:0 5px 24px #30211566}
-    .bag header {position:sticky;top:0;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;gap:4px;padding:10px 0;background:#f4e9d4 url('assets/antique-paper-texture.svg');border-bottom:3px double #a68a69}
-    .bag header h2 {grid-column:2;padding:3px 18px;color:#fff3da;background:#503b2c;border:3px double #ae9470;letter-spacing:.15em}
-    .bag header form {justify-self:end}
+    .ledger:is(.bag, .task-sheet) header {
+      position: sticky; top: 0; z-index: 1;
+      background: #faefd9 url('assets/bill-paper.svg');
+    }
     .bag .purse {margin-top:14px}
     .bag .receipt:empty {display:none}
-    .bag h3 {justify-content:flex-start;gap:10px;border:0}
-    .bag h3::after {content:'';height:1px;flex:1;background:#ab9676}
+    .bag h3 {justify-content:flex-start;gap:10px;border:0;color:#71341e}
+    .bag h3::after {content:'';height:1px;flex:1;background:#b46b4970}
     .bag ul {display:flex;flex-direction:column;gap:0}
-    .bag li {min-height:52px;gap:12px;padding:3px 4px;border-bottom:1px dashed #b9a789}
+    .bag li {min-height:52px;gap:12px;padding:3px 4px;border-bottom:1px dashed #b46b4970}
     .bag li img,.bag-samples {width:48px;height:44px;object-fit:contain}
     .bag-samples {display:flex;align-items:center}
     .bag li .bag-samples img {width:50%;height:36px}
     .bag li small {font-size:.85em;color:#72614e}
     .bag .all-cargo li:is([data-state="待还"],[data-state="已得"]) {order:-1}
-    .ledger.task-sheet {box-sizing:border-box;border:6px ridge #674c38;padding:0 clamp(12px,4vw,24px) 20px;box-shadow:0 6px 24px #30211566}
-    .ledger.task-sheet header {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;position:sticky;top:0;z-index:1;background:#f5ead5 url('assets/antique-paper-texture.svg');padding:9px 0;border-bottom:3px double #a48b68}
-    .task-sheet header h2 {grid-column:2;background:#503b2d;color:#fff1d7;padding:4px 16px;border:3px double #a78d6a;letter-spacing:.1em}
-    .task-sheet header form {justify-self:end}
     .task-count {color:#934633;font-size:.9em}
-    .task-sheet h4 {font-weight:normal;color:#67553e;margin:10px 0 4px}
+    .task-sheet h4 {font-weight:normal;color:#71341e;margin:10px 0 4px}
     .task-cards,.task-finds {display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 5px}
-    .task-sheet figure {flex:0 0 66px;margin:0;padding:4px 2px;text-align:center;border:1px solid #a48c6a;border-radius:3px;background:#fcf5e5ab}
+    .task-sheet figure {flex:0 0 66px;margin:0;padding:4px 2px;text-align:center;border:1px solid #bf9069;border-radius:2px;background:#fff8e880}
     .task-sheet figure img {display:block;margin:auto;width:45px;height:42px;object-fit:contain}
     .task-sheet figcaption {font-size:14px}
+    .seek-prop, .hidden-good.seek-item {
+      position:absolute; width:var(--size); height:auto; aspect-ratio:1; transform:translate(-50%,-50%);
+      padding:0; background:none; border:0; pointer-events:auto; z-index:3; cursor:pointer;
+    }
+    .seek-prop::before, .seek-item:not([data-yard-item])::before {
+      content: ''; position: absolute; inset: -5px;
+    }
+    .seek-prop img { width:100%;height:100%;object-fit:contain;display:block }
+    .seek-prop:disabled { pointer-events:none }
+    .seek-prop[hidden] { display:none }
+    .seek-prop.sleeve img { transform-origin:85% 80%;animation:shield-face 3.4s ease-in-out infinite }
+    .seek-item.kite img { transform-origin:55% 15%;animation:kite-sway 3.4s ease-in-out infinite }
+    .seek-item.kite::after {
+      content:'';position:absolute;top:72%;left:24%;width:24%;height:142%;pointer-events:none;
+      border-left:2px solid #ae4030;border-radius:60% 0 0 55%;transform-origin:top;animation:kite-sway 3.4s ease-in-out infinite;
+    }
+    @keyframes shield-face { 0%,30%,100% { transform:rotate(-37deg) } 48%,78% { transform:rotate(9deg) } }
+    @keyframes kite-sway { 0%,30%,100% { rotate:-9deg } 48%,78% { rotate:11deg } }
+    @media(prefers-reduced-motion:reduce){.seek-prop.sleeve img,.seek-item.kite img,.seek-item.kite::after{animation:none}}
     .room-clues.finished::after {content:'各处散货已找齐'}
-    .dispatch button,.dispatch .wallet {flex-direction:column;gap:1px;line-height:1.05}
-    .dispatch svg {width:17px;height:17px;color:#805f39}
+    .dispatch svg {width:26px;height:26px;color:#695437}
     .scene:is(.in-courtyard,.in-tea-shop) .collection-panel {gap:2px;align-items:center}
     .collection-panel .room-targets {
       box-sizing: border-box;
@@ -435,17 +555,19 @@
       gap: 5px;
     }
     .room-targets .collection-slot img {width:72%}
-    .scene:is(.in-courtyard,.in-tea-shop) .collection-heading {background:#f6ecd9eb;border-bottom:1px solid #a48a66;padding:2px 9px;font-size:14px;filter:none}
+    .scene:is(.in-courtyard,.in-tea-shop) .collection-heading {background:#f6ecd9eb;padding:2px 9px;font-size:14px;filter:none}
     .collection-panel .collection-heading::before,.collection-panel .collection-heading::after {display:none}
     .hidden-good[hidden], .collection-slot[hidden] {display:none!important}
     .bag li[hidden], .task-sheet figure[hidden] {display:none}
   </style>
+<link rel="stylesheet" href="journey.css">
 </head>
 <body>
   <audio id="opening-audio" src="assets/audio/peddler-and-rattle.mp3" preload="auto" loop></audio>
   <audio id="wind-audio" src="assets/audio/soundreality-wind-blowing-457954.mp3" preload="none" loop></audio>
   <audio id="background-music" src="assets/audio/nastelbom-asian-asian-china-chinese-music-501705.mp3" preload="none" loop></audio>
   <main class="scene" aria-label="南宋市井行动态开始界面">
+    <button type="button" class="day-switch" aria-label="切换到夜景">夜景</button>
     <div class="camera">
     <button class="tea-hitbox house-hitbox" type="button" aria-label="查看茶铺"></button>
     <button class="tea-marker house-marker" type="button" aria-label="进入茶铺" hidden></button>
@@ -457,7 +579,7 @@
     <img class="layer peddler" fetchpriority="high" src="assets/animations/peddler-calling-30-percent.webp" alt="">
     <button class="delivery" type="button" hidden aria-label="向陆阿翁归还货物"><span>陆阿翁 · 交货</span></button>
     <img class="layer cart" src="assets/animations/cart-goods-sway-hd-mobile.webp" alt="">
-    <button class="master-talk ledger-close" type="button">问货单</button>
+    <button class="master-talk ledger-close" type="button">陆阿翁</button>
     <div class="master-rack"></div>
     <img class="cart-lantern" data-src="assets/cutouts/bamboo-paper-lantern.svg" hidden alt="挂在货担上的手作纸灯">
     <img class="layer child-green" data-animation="assets/animations/child-green-wave-nod-defringed-v2.webp" alt="">
@@ -489,12 +611,14 @@
     <div class="collection-status" role="status" aria-live="polite"></div>
     <section class="scroll" aria-hidden="true" aria-labelledby="story-title"><div class="scroll-paper"><span class="paper-roll top"></span><span class="paper-roll bottom"></span></div>
       <div class="scroll-content">
-        <h1 id="story-title">【风翻货担】</h1>
-        <p>南宋江南，临溪镇依水而建，茶坊、糖画摊、风筝铺和小桥巷弄连成一片。</p>
-        <p>货郎陆阿翁挑着一担南北杂货来到镇上，准备为居民送货，刚进镇口，一阵大风吹翻了货担。</p>
-        <p>货物散落街巷，有的被孩子捡走，有的被居民拿去使用，还有的在风雨中损坏。</p>
-        <p>玩家需要根据任务栏中的寻物任务，在街巷中寻找丢失的货物，补齐货担。另外还可以根据陆阿翁的货单为其补充其他货物，赚取更多的零花钱哦。</p>
-        <button class="collect-start" type="button">收集开始</button>
+        <h1 id="story-title">风翻货担</h1>
+        <p>南宋年间，江南临溪镇。</p>
+        <p>一阵急风吹过长街，陆阿翁的货担翻倒在地。</p>
+        <p>铃铛滚进了巷子，蒲扇落在了街边，还有些物件被顽童拾了去。</p>
+        <p>陆阿翁望着满地狼藉，连连叹气。</p>
+        <p>“小友，可愿帮老汉寻回这些散落的货物？”</p>
+        <p>“先替我寻回三件散货，再去书坊糊一盏纸灯。办妥了，老汉便赠你一枚货郎印。”</p>
+        <button class="collect-start" type="button">帮陆阿翁寻物</button>
       </div>
     </section>
     <div class="falling-leaves" aria-hidden="true">
@@ -539,6 +663,10 @@
       <li class="collection-slot"><img data-src="assets/cutouts/abacus-generated.webp" alt="算盘"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/palm-fan-generated.webp" alt="蒲扇"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/03-rattle-drum.webp" alt="拨浪鼓"></li>
+      <li class="collection-slot"><img src="assets/cutouts/celadon.png" alt="青瓷小碟"></li>
+      <li class="collection-slot"><img src="assets/cutouts/cup-wrap.png" alt="竹编杯套"></li>
+      <li class="collection-slot"><img src="assets/cutouts/peach-cloth.png" alt="桃花手帕"></li>
+      <li class="collection-slot"><img src="assets/cutouts/swallow.png" alt="燕子风筝"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/toy-sword.webp" alt="木剑"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/toy-saber.webp" alt="木刀"></li>
       <li class="collection-slot"><img data-src="assets/cutouts/marionette.webp" alt="木偶" data-puppet-body></li>
@@ -560,20 +688,24 @@
     </ul>
     </section>
     <nav class="dispatch" aria-label="游玩菜单" hidden>
-      <span class="wallet" aria-live="polite" aria-atomic="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="7"/><path d="M10 10h4v4h-4z"/></svg><span><span class="balance">0</span> 文</span></span>
-      <button class="open-ledger" type="button" aria-haspopup="dialog"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m8 3 4 1 4-1-2 5c2 3 6 6 5 10-1 4-13 4-14 0-1-4 3-7 5-10zM9 8h6m-2 1 4 3"/></svg>行囊</button>
-      <button class="order-link" type="button" aria-haspopup="dialog"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M6 4h13l-2 3v12H5V6zM8 8h6m-6 4h6m-6 4h3"/><path d="M5 19c0 2 2 2 3 2h10"/></svg>货单</button>
-      <button class="open-tasks" type="button" aria-haspopup="dialog"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m5 18 2-5L18 3l3 3L10 17zM14 7l3 3M4 21h15"/> </svg>任务</button>
+      <span class="wallet" role="button" tabindex="0" aria-live="polite" aria-atomic="true"><span class="dispatch-emblem"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="7"/><path d="M10 10h4v4h-4z"/></svg></span><span class="dispatch-label"><span><span class="balance">0</span> 文</span></span></span>
+      <button class="open-ledger" type="button" aria-haspopup="dialog"><span class="dispatch-emblem"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m8 3 4 1 4-1-2 5c2 3 6 6 5 10-1 4-13 4-14 0-1-4 3-7 5-10zM9 8h6m-2 1 4 3"/></svg></span><span class="dispatch-label">行囊</span></button>
+      <button class="order-link" type="button" aria-haspopup="dialog"><span class="dispatch-emblem"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M6 4h13l-2 3v12H5V6zM8 8h6m-6 4h6m-6 4h3"/><path d="M5 19c0 2 2 2 3 2h10"/></svg></span><span class="dispatch-label">货单</span></button>
+      <button class="open-tasks" type="button" aria-haspopup="dialog"><span class="dispatch-emblem"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m5 18 2-5L18 3l3 3L10 17zM14 7l3 3M4 21h15"/> </svg></span><span class="dispatch-label">任务</span></button>
+      <button class="open-settings" type="button" aria-haspopup="dialog"><span class="dispatch-emblem"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M10 2h4l.5 2.5 1.8.8 2.2-1.4 2.6 2.6-1.4 2.2.8 1.8L23 11v4l-2.5.5-.8 1.8 1.4 2.2-2.6 2.6-2.2-1.4-1.8.8L14 24h-4l-.5-2.5-1.8-.8-2.2 1.4-2.6-2.6 1.4-2.2-.8-1.8L1 15v-4l2.5-.5.8-1.8-1.4-2.2 2.6-2.6 2.2 1.4 1.8-.8Z" transform="translate(1.2 .3) scale(.9)"/><circle cx="12" cy="12" r="3.6"/></svg></span><span class="dispatch-label">设置</span></button>
     </nav>
   </main>
+  <dialog class="ledger reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">清空游戏进度？</h2>
+    <p>本机的寻物记录、钱文、货郎印、手作和瓷器收藏都会清空。确认后将从头开始，所有关卡仍可进入。此操作无法撤销。</p>
+    <form method="dialog">
+      <button class="ledger-close" value="cancel" autofocus>取消</button>
+      <button class="ledger-close confirm-reset" value="reset">确认清空</button>
+    </form>
+  </dialog>
   <dialog class="ledger long-order" aria-label="陆阿翁的货单"><header><h2>陆阿翁的货单</h2><form method="dialog"><button class="ledger-close">合上</button></form></header>
     <nav class="bill-tabs" aria-label="选择货单"></nav>
     <article class="bill order-body"></article>
-  </dialog>
-  <dialog class="ledger handover" aria-label="交还货物"><header><h2>交还货物</h2><form method="dialog"><button class="ledger-close">合上</button></form></header>
-    <button class="ledger-close handover-product" data-give="product">交主货</button>
-    <button class="ledger-close" data-give="loose">还散货</button>
-    <button class="ledger-close" data-give="all">一并交付</button>
   </dialog>
   <dialog class="ledger bag" aria-labelledby="ledger-title">
     <header><h2 id="ledger-title">行囊</h2><form method="dialog"><button class="ledger-close">合上</button></form></header>
@@ -582,18 +714,36 @@
     <h3>货郎的散货</h3><ul class="all-cargo"></ul>
     <h3>手作货物</h3><ul class="crafted-stock"></ul>
   </dialog>
-  <dialog class="ledger task-sheet" aria-label="任务">
-    <header><h2>寻物任务</h2><form method="dialog"><button class="ledger-close">合上</button></form></header>
-    <p class="task-progress"></p><h3>本关已找到 <span class="task-count"></span></h3><div class="task-finds"></div>
-    <h3>按地寻物</h3><div class="room-clues"></div>
-    <h3>归还货物</h3><p>在镇口找陆阿翁交货。散货每件三文，过关盖一枚货郎印。</p>
-    <button class="seek-vendor" type="button" hidden>去找货郎</button>
-  </dialog>
   <script src="campaign-data.js"></script>
   <script>
     const start = document.querySelector('.start');
     const scroll = document.querySelector('.scroll');
     const scene = document.querySelector('.scene');
+    const daySwitch = scene.querySelector('.day-switch');
+    const nightSky = new Image();
+    daySwitch.addEventListener('click', async () => {
+      if (changingRoom) return;
+      const night = !scene.classList.contains('night');
+      if (night && !nightSky.naturalWidth) {
+        daySwitch.disabled = true;
+        daySwitch.textContent = '加载';
+        try {
+          nightSky.src = 'assets/scenes/纯背景-右侧扩展-v2-衔接修正版-夜景-去字去小孩版.webp';
+          await nightSky.decode();
+          daySwitch.textContent = '夜景';
+        } catch {
+          daySwitch.textContent = '重试';
+          return;
+        } finally {
+          daySwitch.disabled = false;
+        }
+      }
+      if (changingRoom || currentRoom !== 'street') return;
+      scene.classList.toggle('night', night);
+      daySwitch.textContent = night ? '日景' : '夜景';
+      journey.update();
+      daySwitch.setAttribute('aria-label', '切换到' + daySwitch.textContent);
+    });
     function syncViewportHeight() {
       const height = window.visualViewport?.height || window.innerHeight;
       if (height > 0) scene.style.setProperty('--game-viewport-height', `${height}px`);
@@ -613,7 +763,12 @@
       cancelAnimationFrame(inertiaFrame);
       inertiaFrame = 0;
     }
+    let roomAnchor=.5, streetAnchor;
     function applyPan(context, pan) {
+      if(context.inCourtyard){
+        const width=context.inTea?teaView.width*teaView.scale:context.target.offsetWidth;
+        if(width>context.viewport)roomAnchor=(context.viewport/2-pan)/width;
+      }
       if (context.inTea) {
         teaView.x = pan;
         if (pendingDragY !== null) { teaView.y = pendingDragY; pendingDragY = null; }
@@ -633,10 +788,13 @@
           courtyardItems.style.transform = transform;
           courtyardPanRatio = pan / context.viewport;
         }
-      } else panRatio = pan / context.viewport;
+      } else {
+        panRatio = pan / context.viewport;
+        streetAnchor=streetCenter();
+      }
     }
     function startInertia(context, velocity) {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(velocity) < .08) return;
+      if (journey.data.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(velocity) < .08) return;
       let previous = performance.now();
       let pan = context.lastPan ?? context.pan;
       velocity = Math.max(-2.4, Math.min(2.4, velocity));
@@ -648,7 +806,13 @@
         pan = Math.max(context.min, Math.min(context.max, next));
         applyPan(context, pan);
         velocity *= decay;
-        if (pan !== next || Math.abs(velocity) < .025) { inertiaFrame = 0; return; }
+        if (pan !== next || Math.abs(velocity) < .025) {
+          if(pan!==next&&!journey.data.reduce){
+            const layers=context.inTea?[context.target,document.querySelector('.tea-people')]:context.inCourtyard?[context.target,courtyardItems]:[camera];
+            for(const layer of layers)layer.animate([{translate:'0'},{translate:(velocity>0?4:-4)+'px'},{translate:'0'}],{duration:210});
+          }
+          inertiaFrame = 0; return;
+        }
         inertiaFrame = requestAnimationFrame(coast);
       }
       inertiaFrame = requestAnimationFrame(coast);
@@ -747,7 +911,7 @@
       street: { name: '临溪街', spots: [[.21,.83],[.35,.69],[.49,.82],[.63,.73],[.77,.58],[.92,.84]] },
       courtyard: { name: '庭院', image: 'assets/scenes/庭院改-扩展加小女孩.png', focus: .32, spots: [[.08,.64],[.22,.65],[.43,.70],[.53,.84],[.76,.72],[.87,.65]] },
       tea: { name: '茶铺', image: 'assets/scenes/茶铺改-茶字灯笼.png', focus: .42, spots: [[.159,.808],[.614,.897],[.37,.795],[.241,.856],[.77,.508],[.415,.825]] },
-      springBanquet: { name: '春宴雅集', image: 'assets/scenes/春庭院-春宴拼合去字版.png', focus: .70, pin: [5705/6946, 548/1684] },
+      springBanquet: { name: '春宴雅集', image: 'assets/scenes/春庭院-春宴杏桃梅原色版.png', focus: .70, pin: [5705/6946, 548/1684] },
       porcelain: { name: '青白瓷坊', image: 'assets/scenes/瓷器铺面-修改版.png', focus: .51, pin: [4952/6946, 887/1684] },
       bookshop: { name: '书坊', image: 'assets/scenes/书房2-棋手与文士.png', focus: .205, pin: [.337,.466], spots: [[.12,.81],[.32,.82],[.46,.64],[.57,.75],[.72,.65],[.94,.84]] },
       embroidery: { name: '绣坊', image: 'assets/scenes/织布作坊-矮篱笆.png', focus: .49, pin: [.762,.495], spots: [[.15,.78],[.30,.74],[.43,.87],[.57,.85],[.71,.80],[.92,.87]] },
@@ -782,9 +946,7 @@
 
     const cartLantern = document.querySelector('.cart-lantern');
     const ledger = document.querySelector('[aria-labelledby="ledger-title"]');
-    const tasks = document.querySelector('.task-sheet');
     const delivery = document.querySelector('.delivery');
-    const seekVendor = document.querySelector('.seek-vendor');
     const entries = [...document.querySelectorAll('.collection-slot')].map(slot => {
       const image = slot.querySelector('img');
       slot.setAttribute('aria-label', image.alt + '，待收集');
@@ -810,13 +972,18 @@
     const returned = new Set(saved?.returned || []);
     const made = new Set(saved?.made || []);
     const delivered = new Set(saved?.delivered || []);
-    let stamps = saved?.stamps || 0;
-    let teaPass = saved?.teaPass || false;
-    const level = () => Math.min(stamps,3);
-    function roomOpen(key) {
-      return key === 'bamboo' ? stamps >= 3 && delivered.has('黄酒') && chapters[3].loose.filter(name => placements[name][1] === 'tea').every(name => returned.has(name)) : stamps >= ({courtyard:1, embroidery:2, tea:3}[key] || 0);
+    const completedChapters = new Set(saved?.completedChapters ??
+      ['纸灯','童玩套装','行路雨具','黄酒'].slice(0, saved?.stamps || 0));
+    function level() {
+      const next = chapters.findIndex(chapter => !completedChapters.has(chapter.product));
+      return next < 0 ? chapters.length - 1 : next;
     }
-    function refreshTasks() { refreshCampaign(); saveProgress(); }
+    function refreshTasks() {
+      const stamps=collectStamps();
+      refreshCampaign();
+      saveProgress();
+      if(stamps.length)setTimeout(()=>journey.receipt('委托已交付，获货郎印。',stamps,0),0);
+    }
     function showLedger(message) {
       refreshCampaign();
       stopInertia();
@@ -826,18 +993,7 @@
     document.querySelector('.open-ledger').addEventListener('click', () => showLedger('散货每件三文。'));
     document.querySelector('.open-tasks').addEventListener('click', () => {
       stopInertia();
-      tasks.showModal();
-    });
-    seekVendor.addEventListener('click', async () => {
-      if (tasks.open) tasks.close();
-      stopInertia();
-      if (scene.classList.contains('leaving-courtyard')) return;
-      if (scene.matches('.in-courtyard,.in-tea-shop')) await returnToStreet();
-      if (!scene.classList.contains('exploring')) return;
-      panRatio = 0;
-      camera.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'transform .6s ease';
-      camera.style.transform = 'translate3d(0,0,0)';
-      delivery.focus({preventScroll:true});
+      journey.tasks();
     });
     function selectInventory(key) {
       document.querySelectorAll('[data-inventory]').forEach(tray => { tray.hidden = tray.dataset.inventory !== key; });
@@ -863,6 +1019,56 @@
         layer.append(prop);
       }
     }
+    // 每组人物共享一段对话，坐标随绣坊底图一起平移。
+    function addWeavers(layer) {
+      const exchanges = [
+        ['左屋织娘', 10, 45, 10, 23, [
+          '徒弟：“师父，为何每改一回，您都把旧样留着？”',
+          '师父：“等客人看完第十八样，你就知道了。”'
+        ]],
+        ['晾布师傅', 31, 49, 5, 22, [
+          '师傅：“借过！这匹布得从院头晾到院尾。”',
+          '织娘：“这回订了这么多？”',
+          '师傅：“这是客人写的修改意见。”'
+        ]],
+        ['织机旁的两位织娘', 45.8, 63, 10.7, 25, [
+          '粉衣织娘：“客人说，花要大些，可别占地方。”',
+          '青衣织娘：“还有呢？”',
+          '粉衣织娘：“最好一眼就看出，是朵暗花。”'
+        ]],
+        ['篱笆旁的孩子', 37.5, 74, 8, 11, [
+          '小满：“你娘说了，改完这回就收工。”',
+          '阿宝：“你娘上回说这话，我还得抱着。”',
+          '小满：“那你如今呢？”',
+          '阿宝：“我来接她下工。”'
+        ]],
+        ['右屋织娘', 68, 55, 5, 13, [
+          '织娘：“第十八样送去了，客人夸我手巧，还说定了！”',
+          '徒弟：“定的哪一版？”',
+          '织娘：“你师父留着的那版。”'
+        ]],
+        ['来取布的母子', 86, 61, 6.5, 22, [
+          '夫人：“还是头一版好。劳烦再改最后一处……”',
+          '孩子：“娘，咱回家再说吧。”',
+          '夫人：“为何？”',
+          '孩子：“方才还咔哒咔哒的，您一开口，整个院子都静了。”'
+        ]]
+      ];
+      for (const [name, x, y, width, height, lines] of exchanges) {
+        const person = document.createElement('button');
+        person.type = 'button';
+        person.className = 'person-hotspot';
+        person.setAttribute('aria-label', '与'+name+'交谈');
+        Object.assign(person.style, {left:x+'%', top:y+'%', width:width+'%', height:height+'%'});
+        person.onclick = () => {
+          stopInertia();
+          dialogueTrigger = person;
+          dialogue.querySelector('.dialogue-text').textContent = lines.join('\n');
+          dialogue.hidden = false;
+        };
+        layer.append(person);
+      }
+    }
     function distributeGoods() {
       const people = [...courtyardItems.querySelectorAll('.person-hotspot')];
       const frame = {name:'灯架', found: () => frameGood.hidden};
@@ -870,13 +1076,6 @@
 
       for (const [key,room] of Object.entries(rooms)) {
         room.goods = [];
-        room.clue = document.createElement('section');
-        const heading = document.createElement('h4');
-        heading.textContent = room.name;
-        room.cards = document.createElement('div');
-        room.cards.className = 'task-cards';
-        room.clue.append(heading,room.cards);
-        tasks.querySelector('.room-clues').append(room.clue);
         if (key === 'street') room.layer = camera.querySelector('.street-goods');
         else {
           room.layer = document.createElement('div');
@@ -885,6 +1084,7 @@
           (key === 'tea' ? document.querySelector('.tea-people') : courtyardItems).append(room.layer);
         }
         if (key === 'courtyard') room.layer.append(...people);
+        if (key === 'embroidery') addWeavers(room.layer);
         if (key !== 'street') {
           room.tray = document.querySelector('[data-inventory="'+key+'"]') || document.createElement('ul');
           room.tray.className = 'collection-tray room-targets';
@@ -899,14 +1099,17 @@
         const [,key,x,y] = placements[entry.name];
         const room = rooms[key];
         room.goods.push(entry);
-        entry.taskCard = billItem((entry.slot || frameGood).querySelector('img'),entry.name);
-        room.cards.append(entry.taskCard);
-
         if (entry === frame) {
           Object.assign(frameGood.style,{left:x*100+'%',top:y*100+'%'});
           room.layer.append(frameGood);
         } else {
-          if (room.tray) room.tray.append(entry.slot);
+          if (room.tray) {
+            room.tray.append(entry.slot);
+            entry.slot.tabIndex=0;
+            entry.slot.setAttribute('role','button');
+            entry.slot.onclick=()=>entry.found()?journey.ui.toast(entry.name+' · 已找到'):journey.ui.detail(entry.name);
+            entry.slot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();entry.slot.click()}};
+          }
           else entry.slot.remove();
           placeGood(room.layer, entry, x, y);
         }
@@ -960,8 +1163,11 @@
         picture.alt = '';
         item.append(picture);
         item.addEventListener('click', async () => {
-          if (item.disabled) return;
+          if (item.disabled||entry.found()) return;
           item.disabled = true;
+          slot.classList.add('collected');
+          journey.pick(entry.name);
+          if (entry.beforePickup) await entry.beforePickup(picture).catch(()=>{});
           const from = picture.getBoundingClientRect();
           const parent = scene.getBoundingClientRect();
           const flying = source.cloneNode();
@@ -970,16 +1176,16 @@
           Object.assign(flying.style, { left: `${from.left - parent.left}px`, top: `${from.top - parent.top}px`, width: `${from.width}px`, height: `${from.height}px` });
           scene.append(flying);
           item.style.visibility = 'hidden';
-          const to = (slot.isConnected ? source : document.querySelector('.open-ledger')).getBoundingClientRect();
+          const to = document.querySelector('.open-ledger').getBoundingClientRect();
           const dx = to.left + to.width / 2 - from.left - from.width / 2;
           const dy = to.top + to.height / 2 - from.top - from.height / 2;
-          const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750;
+          const duration = journey.data.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750;
           const flight = flying.animate([
             { transform: 'translate(0, 0) scale(1)' },
             { transform: `translate(${dx * .45}px, ${dy * .65 - 35}px) scale(1.12)`, offset: .5 },
             { transform: `translate(${dx}px, ${dy}px) scale(${Math.min(to.width / from.width, to.height / from.height)})` }
           ], { duration, easing: 'cubic-bezier(.25,.5,.3,1)', fill: 'forwards' });
-          await flight.finished;
+          await flight.finished.catch(()=>{});
           slot.classList.add('collected');
           slot.setAttribute('aria-label', `${source.alt}，已收集`);
           flying.remove();
@@ -993,6 +1199,19 @@
     function backgroundBounds() {
       const style = getComputedStyle(camera, '::after');
       return { left: parseFloat(style.left), top: parseFloat(style.top), width: parseFloat(style.width), height: parseFloat(style.height) };
+    }
+    // Save the point on the panorama, independent of window width.
+    function streetCenter(){
+      const bg=backgroundBounds();
+      return ((.5-panRatio)*scene.clientWidth-bg.left)/bg.width;
+    }
+    function placeStreet(center){
+      const bg=backgroundBounds(),w=scene.clientWidth;
+      const x=Number.isFinite(center)?w/2-bg.left-center*bg.width:w*panRatio;
+      const pan=Math.min(-bg.left,Math.max(w-bg.width-bg.left,x));
+      panRatio=pan/w;
+      streetAnchor=Number.isFinite(center)?center:streetCenter();
+      camera.style.transform='translate3d('+pan+'px,0,0)';
     }
     function positionHouse() {
       const bg = backgroundBounds();
@@ -1011,7 +1230,6 @@
     }
     teaHouse.addEventListener('click', () => { teaMarker.hidden = false; });
     house.addEventListener('click', () => { marker.hidden = false; });
-    const chapterEntrances = ['bookshop','courtyard','embroidery','tea'];
     for (const [key,room] of Object.entries(rooms)) {
       if (key === 'street') continue;
       const pin = key === 'courtyard' ? marker : key === 'tea' ? teaMarker : document.createElement('button');
@@ -1025,17 +1243,11 @@
       const chapter = chapters[chapterEntrances.indexOf(key)];
       pin.dataset.name = chapter?.title ?? room.name;
       pin.classList.add('chapter-pin');
-      const lock = document.createElement('span');
-      lock.className = 'chapter-lock';
-      lock.setAttribute('aria-hidden','true');
-      pin.append(lock);
-      pin.addEventListener('click', () => {
-        if (roomOpen(key)) return enterRoom(key);
-        document.querySelector('.collection-status').textContent = pin.dataset.name+'尚未解锁';
-      });
+      pin.setAttribute('aria-label','进入'+pin.dataset.name);
+      pin.addEventListener('click', () => enterRoom(key));
     }
     async function enterRoom(key) {
-      if (changingRoom || !scene.classList.contains('exploring') || !roomOpen(key)) return;
+      if (changingRoom || scene.classList.contains('night') || !scene.classList.contains('exploring')) return;
       changingRoom = true;
       stopInertia();
       const room = rooms[key];
@@ -1044,7 +1256,7 @@
       image.src = room.image;
       image.alt = room.name;
       try { await image.decode(); } catch { changingRoom = false; return; }
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduced = journey.data.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
       scene.classList.remove('exploring','dragging');
       drag = null;
       camera.style.transition = reduced ? 'none' : 'opacity .7s ease';
@@ -1052,7 +1264,8 @@
       if (!reduced) await new Promise(resolve => setTimeout(resolve,700));
       currentRoom = key;
       scene.dataset.room = key;
-      const pan = Math.max(scene.clientWidth-image.offsetWidth, Math.min(0,scene.clientWidth/2-image.offsetWidth*room.focus));
+      roomAnchor=journey.data.positions[key]??room.focus;
+      const pan = Math.max(scene.clientWidth-image.offsetWidth, Math.min(0,scene.clientWidth/2-image.offsetWidth*roomAnchor));
       image.style.transition = reduced ? 'none' : 'opacity .7s ease';
       if (tea) {
         Object.assign(teaView,{width:image.offsetWidth,height:image.offsetHeight,scale:1,x:pan,y:0});
@@ -1068,11 +1281,11 @@
       scene.classList.add(tea ? 'in-tea-shop' : 'in-courtyard');
       selectInventory(key);
       changingRoom = false;
+      journey.directions?.(key,pan,image.offsetWidth);
       scene.dispatchEvent(new CustomEvent('houseactivate',{bubbles:true,detail:{house:key === 'courtyard' ? 'street-house' : key}}));
     }
     const back = document.querySelector('.courtyard-back');
     let roomView = 'main';
-    const viewPositions = new Map();
     const storageDoor = document.createElement('button');
     storageDoor.type = 'button';
     storageDoor.className = 'porcelain-scroll storage-door';
@@ -1091,6 +1304,7 @@
     const detailFocus = {outing:.71, kiln:.395, storage:.5, porcelainYard:.52, interior:.28, farSide:.38};
     async function changeRoomView(destination) {
       if (changingRoom || !['bamboo','porcelain','springBanquet'].includes(currentRoom) || destination === roomView) return;
+      journey.remember();
       changingRoom = true;
       back.disabled = true;
       stopInertia();
@@ -1108,13 +1322,12 @@
         const origins = {outing:'96.2% 60.5%', kiln:'66.4% 44.5%', storage:'83.8% 65.5%', porcelainYard:'44.1% 42%'};
         previous.style.transformOrigin = entering ? (origins[destination] ?? '79% 46%') : '50% 50%';
         image.after(previous);
-        if (entering) viewPositions.set(roomView, courtyardPanRatio);
         image.src = next.src;
         image.alt = next.alt = {main:rooms[currentRoom].name, kiln:'烧窑', storage:'瓷器仓储', porcelainYard:'青白瓷坊院落', interior:'竹作工坊内屋', farSide:'竹院另一侧', outing:'郊游扑蝶'}[destination];
         await image.decode();
-        const focus = detailFocus[destination] ?? rooms[currentRoom].focus;
-        const savedPan = viewPositions.get(destination);
-        const target = entering || savedPan === undefined ? width / 2 - image.offsetWidth * focus : savedPan * width;
+        const focus = journey.data.positions[destination==='main'?currentRoom:destination] ?? detailFocus[destination] ?? rooms[currentRoom].focus;
+        roomAnchor=focus;
+        const target=width/2-image.offsetWidth*roomAnchor;
         const pan = Math.min(0, Math.max(width - image.offsetWidth, target));
         courtyardPanRatio = pan/width;
         image.style.transform = 'translate3d('+pan+'px,0,0)';
@@ -1122,9 +1335,10 @@
         rooms[currentRoom].layer.hidden = destination !== 'main';
         kilnRock.hidden = storageDoor.hidden = destination !== 'porcelainYard';
         roomView = destination;
+        refreshTasks();
         const from = previous.style.transform;
         const distance = width * (entering ? .36 : -.36);
-        const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
+        const duration = journey.data.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
         if (sideways) image.animate([
           {transform:image.style.transform+' translateX('+distance+'px)',opacity:0},
           {transform:image.style.transform,opacity:1}
@@ -1146,12 +1360,14 @@
     async function returnToStreet() {
       stopInertia();
       if (back.disabled) return;
+      kilnRock.hidden=storageDoor.hidden=true;
+      journey.remember();
       roomView = 'main';
       dialogue.hidden = true;
       back.disabled = true;
       drag = null;
       scene.classList.remove('dragging');
-      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reducedMotion = journey.data.reduce || matchMedia('(prefers-reduced-motion: reduce)').matches;
       scene.classList.add('leaving-courtyard');
       if (!reducedMotion) await new Promise(resolve => setTimeout(resolve, 700));
       // The street camera retains its previous horizontal position while indoors.
@@ -1177,9 +1393,10 @@
     scene.addEventListener('pointerdown', event => {
       if (changingRoom || (drag && drag.id !== event.pointerId)) return;
       stopInertia();
+      suppressClick=false;
       const inTea = scene.classList.contains('in-tea-shop');
       const inCourtyard = scene.classList.contains('in-courtyard') || inTea;
-      if ((!scene.classList.contains('exploring') && !inCourtyard) || scene.classList.contains('leaving-courtyard') || event.button !== 0 || event.target.closest('.dispatch, .collection-panel, .house-marker, .courtyard-back, .courtyard-dialogue')) return;
+      if ((!scene.classList.contains('exploring') && !inCourtyard) || scene.classList.contains('leaving-courtyard') || event.button !== 0 || event.target.closest('.day-switch, .dispatch, .collection-panel, .house-marker, .courtyard-back, .courtyard-dialogue')) return;
       const target = inCourtyard ? document.querySelector(inTea ? '.tea-shop' : '.courtyard') : camera;
       const viewport = scene.clientWidth;
       const bg = inCourtyard ? { left: 0, width: target.getBoundingClientRect().width } : backgroundBounds();
@@ -1215,6 +1432,7 @@
       renderDrag();
       suppressClick = drag.moved;
       if (drag.moved && event.type === 'pointerup') {
+        if(Math.abs(event.clientX-drag.x)>25)journey.moved();
         const first = drag.samples[0];
         const last = drag.samples[drag.samples.length - 1];
         const elapsed = last.time - first.time;
@@ -1234,28 +1452,53 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) stopInertia(); });
     function resizeScene() {
       stopInertia();
-      if (scene.classList.contains('in-tea-shop')) {
-        const tea = document.querySelector('.tea-shop');
-        teaView.width = tea.offsetWidth;
-        teaView.height = tea.offsetHeight;
-        teaView.x = teaPanRatio * scene.clientWidth;
+      if(!scene.classList.contains('collecting'))return;
+      positionHouse();
+      if(scene.matches('.exploring,.in-courtyard,.in-tea-shop')){
+        camera.style.transition='none';
+        placeStreet(streetAnchor);
+      }
+      const w=scene.clientWidth;
+      if(scene.classList.contains('in-tea-shop')){
+        const tea=document.querySelector('.tea-shop');
+        teaView.width=tea.offsetWidth;
+        teaView.height=tea.offsetHeight;
+        teaView.x=w/2-roomAnchor*teaView.width;
         renderTeaView();
         syncTeaPeople();
-        return;
-      }
-      if (scene.classList.contains('in-courtyard')) {
-        const courtyard = document.querySelector('.courtyard');
-        const pan = Math.max(scene.clientWidth - courtyard.getBoundingClientRect().width, Math.min(0, courtyardPanRatio * scene.clientWidth));
-        courtyard.style.transform = `translate3d(${pan}px, 0, 0)`;
-        courtyardPanRatio = pan / scene.clientWidth;
+      }else if(scene.classList.contains('in-courtyard')){
+        const courtyard=document.querySelector('.courtyard');
+        const pan=Math.max(w-courtyard.offsetWidth,Math.min(0,w/2-roomAnchor*courtyard.offsetWidth));
+        courtyard.style.transform='translate3d('+pan+'px,0,0)';
+        courtyardPanRatio=pan/w;
         syncCourtyardItems();
-        return;
       }
-      if (!scene.classList.contains('exploring')) return;
-      positionHouse();
-      camera.style.transition = 'none';
-      camera.style.transform = `translate3d(${panRatio * scene.clientWidth}px, 0, 0)`;
     }
+    function browseStreet(delta){
+      if(changingRoom||drag||scene.classList.contains('leaving-courtyard')||
+         !scene.matches('.exploring,.in-courtyard,.in-tea-shop')||document.querySelector('dialog[open]'))return;
+      const inTea=currentRoom==='tea',inCourtyard=currentRoom!=='street';
+      const target=inCourtyard?document.querySelector(inTea?'.tea-shop':'.courtyard'):camera;
+      const viewport=scene.clientWidth;
+      const bg=inCourtyard?{left:0,width:target.getBoundingClientRect().width}:backgroundBounds();
+      const x=new DOMMatrixReadOnly(getComputedStyle(target).transform).m41;
+      const next=Math.min(-bg.left,Math.max(viewport-bg.width-bg.left,x-delta));
+      if(Math.abs(next-x)<.1)return;
+      stopInertia();target.style.transition='none';
+      if(inCourtyard)(inTea?document.querySelector('.tea-people'):courtyardItems).style.transition='none';
+      applyPan({target,viewport,inTea,inCourtyard},next);
+      journey.moved();
+    }
+    scene.addEventListener('wheel',e=>{
+      if(e.ctrlKey||e.target.closest('.scroll,.dispatch,.courtyard-dialogue'))return;
+      e.preventDefault();
+      const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+      browseStreet(delta*(e.deltaMode===1?24:e.deltaMode===2?scene.clientWidth:.9));
+    },{passive:false});
+    document.addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key)||document.querySelector('dialog[open]'))return;
+      e.preventDefault();browseStreet((e.key==='ArrowLeft'?-1:1)*scene.clientWidth*.12);
+    });
     if ('ResizeObserver' in window) {
       new ResizeObserver(resizeScene).observe(scene);
     } else {
@@ -1280,6 +1523,7 @@
           document.querySelector('.dispatch').hidden = false;
           scene.classList.add('exploring');
           positionHouse();
+          journey.begin();
           camera.removeEventListener('transitionend', onCameraStopped);
         };
         const onCameraStopped = event => {
@@ -1289,8 +1533,9 @@
         positionHouse();
         marker.hidden = false;
         teaMarker.hidden = false;
+        camera.style.transition=matchMedia('(prefers-reduced-motion: reduce)').matches?'none':'transform .8s ease';
         document.querySelector('.scene').classList.add('collection-view');
-        window.setTimeout(showTray, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100);
+        window.setTimeout(showTray, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950);
       }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
       document.querySelector('.scene').classList.add('collecting');
       document.querySelector('.scene').dispatchEvent(new CustomEvent('collectionstart', { bubbles: true }));
@@ -1333,6 +1578,7 @@
     }
     if (saved) loadGoods();
     start.addEventListener('click', () => {
+      journey.opening();
       document.removeEventListener('click', retryOpeningAudio, true);
       const goods = [
         ['16-bamboo-basket.webp', '39%', '5%', '15%', '2.4s', '0s', '-12deg', '182deg'],
@@ -1390,14 +1636,18 @@
             nextCart.classList.add('visible');
             cart.remove();
             {
+              if(journey.skipped)return;
               document.querySelector('.scene').classList.add('pan-right');
               window.setTimeout(() => {
+                if(journey.skipped)return;
                 const dust = document.createElement('span');
                 dust.className = 'cart-dust';
                 nextCart.after(dust);
                 setTimeout(() => dust.remove(), 600);
                 let remainingGoods = goods.length;
                 const openScroll = () => {
+                  if(journey.skipped)return;
+                  journey.skip.remove();
                   scroll.classList.add('open');
                   openingAudio.pause();
                   windAudio.pause();
@@ -1454,12 +1704,19 @@
             }
           }));
         };
+        nextCart.onerror=()=>journey.skip.click();
         nextCart.src = 'assets/cutouts/02-cart.webp';
         cart.after(nextCart);
       }
     });
   </script>
   <script src="spring-flowers.js"></script>
+  <script src="porcelain-3d.js"></script>
+  <script src="porcelain.js"></script>
+  <script src="journey.js"></script>
+  <script src="fusion.js"></script>
+  <script src="rewards.js"></script>
+  <script src="collection.js"></script>
   <script src="main-orders.js"></script>
 </body>
 </html>

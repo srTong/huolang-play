@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs><linearGradient id="jar"><stop stop-color="#3e281c"/><stop offset=".33" stop-color="#b98146"/><stop offset=".7" stop-color="#734327"/><stop offset="1" stop-color="#35231d"/></linearGradient></defs>
+<ellipse cx="60" cy="106" rx="35" ry="5" fill="#724629" opacity=".2"/>
+<g stroke="#52311e" stroke-width="1.7"><path fill="url(#jar)" d="M39 22h42v11C113 43 103 80 86 103Q60 111 34 103C17 80 7 43 39 33Z"/>
+<path fill="#af3927" d="M38 14Q60 7 82 14L90 35 76 32 69 38 56 32 39 37 31 32Z"/>
+<ellipse cx="60" cy="15" rx="22" ry="5" fill="#c35737"/><path d="M36 24q24 7 48 0M36 27q24 7 48 0M80 26l14 13-5 5-11-17" fill="none" stroke="#d19a53"/><path d="M60 40 87 67 60 94 33 67Z" fill="#e4b471"/></g>
+<text x="60" y="78" font-size="29" text-anchor="middle" font-family="serif" fill="#762817">酒</text></svg>
